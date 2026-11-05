@@ -5,7 +5,8 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/iniciar-sesion    revisa usuario y contraseña y devuelve un token
     GET  /api/yo                dice quién es el dueño del token
     GET  /api/detecte/opciones  roles, lugares, sobre, colonias, violentómetro y cuestionario
-    POST /api/detecte           guarda las respuestas y devuelve el folio
+    POST /api/detecte           guarda las respuestas, calcula la evaluación y devuelve el folio
+    GET  /api/evaluacion/<folio> nivel de riesgo de un folio propio
 
 Rutas HTML viejas (siguen aquí mientras se termina el frontend):
     /login, /iniciar-sesion, /registro, /detecte, /evalua/<id>, /logout
@@ -106,6 +107,65 @@ USUARIO_RE = re.compile(r"^[A-Za-z0-9_.-]{3,40}$")
 
 CODIGOS_V = {codigo for g in VIOLENTOMETRO for codigo, _ in g["preguntas"]}
 
+# ---------------------------------------------------------------------------
+# Paso 2 (Evalúe): cálculo automático del nivel de riesgo
+# ---------------------------------------------------------------------------
+NIVEL_DE_PREGUNTA = {codigo: g["nivel"] for g in VIOLENTOMETRO for codigo, _ in g["preguntas"]}
+NIVEL_BAJO, NIVEL_ALERTA = 1, 4
+NIVELES = {
+    1: {"clave": "bajo", "nombre": "Bajo", "texto": "Riesgo bajo: ten cuidado, la violencia puede aumentar."},
+    2: {"clave": "medio", "nombre": "Medio", "texto": "Riesgo medio: reacciona y busca el apoyo de alguien de confianza."},
+    3: {"clave": "alto", "nombre": "Alto", "texto": "Riesgo alto: necesitas ayuda profesional."},
+    4: {"clave": "alerta", "nombre": "Alerta", "texto": "ALERTA: tu seguridad puede estar en peligro. Llama al 911 ahora."},
+}
+APOYO_C06 = next(p["apoyo"] for p in CUESTIONARIO if p["codigo"] == "c06")
+APOYO_ALERTA = "Tu seguridad puede estar en peligro. Llama al 911 ahora."
+
+
+def calcular_riesgo(marcadas, respuestas):
+    """Calcula el nivel de riesgo (1=Bajo, 2=Medio, 3=Alto, 4=Alerta). Regla acordada:
+
+    1. Nivel base: el nivel más alto marcado en el violentómetro. Sin marcas, empieza en Bajo.
+    2. Si c04 (te dijeron que no cuentes) o c05 (la situación aumenta) es "Sí", sube UN nivel.
+       Si las dos son "Sí", también sube uno solo. Alto con una señal llega a Alerta.
+    3. Si c06 (hacerse daño) es "Sí" o hay una marca del nivel Alerta (v17 a v19),
+       el resultado siempre es Alerta.
+
+    c01, c02, c03, c07 y las preguntas sin contestar no cambian el nivel.
+    Devuelve (nivel, motivos). Es una orientación, no un diagnóstico.
+    """
+    base = max((NIVEL_DE_PREGUNTA[c] for c in marcadas), default=NIVEL_BAJO)
+    if marcadas:
+        motivos = [f"Marcaste situaciones del nivel {NIVELES[base]['nombre']} en el violentómetro."]
+    else:
+        motivos = ["No marcaste situaciones en el violentómetro."]
+
+    nivel = base
+    if respuestas.get("c04") == "si" or respuestas.get("c05") == "si":
+        nivel = min(base + 1, NIVEL_ALERTA)
+        motivos.append("Indicaste que te han pedido no contar lo que pasa o que la situación aumenta; por eso sube un nivel.")
+    if respuestas.get("c06") == "si":
+        nivel = NIVEL_ALERTA
+        motivos.append("Tu respuesta sobre hacerte daño lleva a Alerta para que recibas apoyo de inmediato.")
+    if base == NIVEL_ALERTA:
+        nivel = NIVEL_ALERTA
+    return nivel, motivos
+
+
+def respuestas_de_deteccion(db, deteccion_id):
+    """Lee lo guardado en Detecte: (códigos marcados del violentómetro, respuestas Sí/No)."""
+    filas = db.execute("SELECT codigo, valor FROM detecciones_respuestas WHERE deteccion_id = ?",
+                       (deteccion_id,)).fetchall()
+    marcadas = {f["codigo"] for f in filas if f["codigo"] in CODIGOS_V and f["valor"] == 1}
+    respuestas = {f["codigo"]: "si" if f["valor"] == 1 else "no" for f in filas if f["codigo"] not in CODIGOS_V}
+    return marcadas, respuestas
+
+
+def guardar_evaluacion(db, deteccion_id):
+    """Calcula y guarda la evaluación si aún no existe. No hace commit."""
+    nivel, _ = calcular_riesgo(*respuestas_de_deteccion(db, deteccion_id))
+    db.execute("INSERT OR IGNORE INTO evaluaciones (deteccion_id, nivel) VALUES (?, ?)", (deteccion_id, nivel))
+
 
 # ---------------------------------------------------------------------------
 # Base de datos
@@ -145,6 +205,12 @@ def verificar_estructura_bd():
                 deteccion_id INTEGER NOT NULL REFERENCES detecciones(id),
                 codigo       TEXT NOT NULL,   -- v01..v19 (violentómetro) o c01..c07 (cuestionario)
                 valor        INTEGER NOT NULL -- 1 = marcado / sí, 0 = no
+            );
+            CREATE TABLE IF NOT EXISTS evaluaciones (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                deteccion_id INTEGER NOT NULL UNIQUE REFERENCES detecciones(id),
+                nivel        INTEGER NOT NULL, -- 1=Bajo, 2=Medio, 3=Alto, 4=Alerta
+                fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
         """)
         db.executemany("INSERT OR IGNORE INTO colonias (nombre) VALUES (?)", [
@@ -314,8 +380,30 @@ def api_detecte():
                 filas.append((did, p["codigo"], 1 if resp == "si" else 0))
         db.executemany(
             "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (?, ?, ?)", filas)
+        guardar_evaluacion(db, did)
         db.commit()
     return jsonify(ok=True, folio=did), 201
+
+
+@app.route("/api/evaluacion/<int:folio>")
+@token_requerido
+def api_evaluacion(folio):
+    """Devuelve la evaluación de un folio. Cada persona solo puede ver las suyas."""
+    with closing(conectar()) as db:
+        if not db.execute("SELECT 1 FROM detecciones WHERE id = ? AND usuario = ?", (folio, g.usuario)).fetchone():
+            return error_api("No encontramos esa evaluación.", 404)
+        # Los folios guardados antes de existir Evalúe, o desde las rutas HTML viejas, se evalúan aquí.
+        guardar_evaluacion(db, folio)
+        db.commit()
+        evaluacion = db.execute("SELECT nivel, fecha FROM evaluaciones WHERE deteccion_id = ?", (folio,)).fetchone()
+        marcadas, respuestas = respuestas_de_deteccion(db, folio)
+    _, motivos = calcular_riesgo(marcadas, respuestas)
+    nivel = evaluacion["nivel"]
+    apoyo = None
+    if nivel == NIVEL_ALERTA:
+        apoyo = APOYO_C06 if respuestas.get("c06") == "si" else APOYO_ALERTA
+    return jsonify(ok=True, folio=folio, nivel=nivel, **NIVELES[nivel], motivos=motivos,
+                   apoyo=apoyo, fecha=evaluacion["fecha"])
 
 
 # ---------------------------------------------------------------------------

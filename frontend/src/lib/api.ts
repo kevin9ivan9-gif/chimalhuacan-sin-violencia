@@ -1,5 +1,5 @@
 // Todas las peticiones a Flask salen de aquí. Este código corre del lado nativo;
-// los DOM components solo reciben el resultado { ok, error } y nunca ven el token.
+// los DOM components solo reciben datos serializables y nunca ven el token.
 import { borrarToken, guardarToken, leerToken } from './token';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -7,9 +7,43 @@ const SIN_CONEXION = 'No se pudo conectar con el servidor. Revisa que Flask est�
 const TIEMPO_MAXIMO = 10000; // 10 segundos
 
 export type Resultado = { ok: boolean; error?: string };
-type RespuestaApi = Resultado & { token?: string; usuario?: string };
 
-async function pedir(ruta: string, cuerpo?: object): Promise<RespuestaApi> {
+export type OpcionesDetecte = {
+  roles: string[];
+  lugares: string[];
+  sobre: Record<string, string>;
+  colonias: { id: number; nombre: string }[];
+  violentometro: {
+    nivel: number;
+    clave: string;
+    titulo: string;
+    texto: string;
+    preguntas: [string, string][];
+  }[];
+  cuestionario: { codigo: string; texto: string; apoyo?: string }[];
+};
+
+export type DatosDeteccion = {
+  rol: string;
+  lugar: string;
+  sobre: string;
+  colonia: string;
+  v: string[];
+  [codigoCuestionario: string]: string | string[];
+};
+
+export type Evaluacion = {
+  folio: number;
+  nivel: number;
+  clave: string;
+  nombre: string;
+  texto: string;
+  motivos: string[];
+  apoyo: string | null;
+  fecha: string;
+};
+
+async function pedir<T extends object = object>(ruta: string, cuerpo?: object): Promise<Resultado & Partial<T>> {
   const control = new AbortController();
   const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
   try {
@@ -26,14 +60,14 @@ async function pedir(ruta: string, cuerpo?: object): Promise<RespuestaApi> {
     });
     return await respuesta.json();
   } catch {
-    return { ok: false, error: SIN_CONEXION };
+    return { ok: false, error: SIN_CONEXION } as Resultado & Partial<T>;
   } finally {
     clearTimeout(temporizador);
   }
 }
 
 // Guarda el token si la respuesta trae uno y deja solo { ok, error } para la pantalla.
-async function entrar(respuesta: RespuestaApi): Promise<Resultado> {
+async function entrar(respuesta: Resultado & { token?: string }): Promise<Resultado> {
   if (!respuesta.ok || !respuesta.token) {
     return { ok: false, error: respuesta.error ?? SIN_CONEXION };
   }
@@ -46,18 +80,18 @@ async function entrar(respuesta: RespuestaApi): Promise<Resultado> {
 }
 
 export async function iniciarSesion(usuario: string, password: string): Promise<Resultado> {
-  return entrar(await pedir('/api/iniciar-sesion', { usuario, password }));
+  return entrar(await pedir<{ token: string }>('/api/iniciar-sesion', { usuario, password }));
 }
 
 export async function registrarse(usuario: string, password: string, confirmar: string): Promise<Resultado> {
-  return entrar(await pedir('/api/registro', { usuario, password, confirmar }));
+  return entrar(await pedir<{ token: string }>('/api/registro', { usuario, password, confirmar }));
 }
 
 // Pregunta a Flask de quién es el token guardado.
 // sesionInvalida indica que no hay sesión; si solo falló la conexión, el token se conserva.
 export async function obtenerUsuario(): Promise<{ usuario?: string; error?: string; sesionInvalida?: boolean }> {
   if (!(await leerToken())) return { sesionInvalida: true };
-  const respuesta = await pedir('/api/yo');
+  const respuesta = await pedir<{ usuario: string }>('/api/yo');
   if (respuesta.ok) return { usuario: respuesta.usuario };
   if (respuesta.error === SIN_CONEXION) return { error: SIN_CONEXION };
   await borrarToken();
@@ -66,4 +100,19 @@ export async function obtenerUsuario(): Promise<{ usuario?: string; error?: stri
 
 export function cerrarSesion(): Promise<void> {
   return borrarToken();
+}
+
+export function obtenerOpciones() {
+  return pedir<OpcionesDetecte>('/api/detecte/opciones');
+}
+
+export function guardarDeteccion(datos: DatosDeteccion) {
+  return pedir<{ folio: number }>('/api/detecte', datos);
+}
+
+export async function obtenerEvaluacion(folio: string) {
+  if (!/^\d+$/.test(folio)) {
+    return { ok: false, error: 'No encontramos esa evaluación.' } as Resultado & Partial<Evaluacion>;
+  }
+  return pedir<Evaluacion>(`/api/evaluacion/${folio}`);
 }

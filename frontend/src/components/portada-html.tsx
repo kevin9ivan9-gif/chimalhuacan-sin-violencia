@@ -36,6 +36,10 @@ export default function PortadaHTML({ llamar }: Props) {
           <h2>Te damos la bienvenida</h2>
           <p className="sub">Para comenzar, inicia sesión o crea tu cuenta.</p>
 
+          <p className="aviso-escolar" role="note">
+            <strong>Proyecto escolar de demostración.</strong> Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.
+          </p>
+
           <div className="acciones">
             <button type="button" className="btn" onClick={() => router.push('/iniciar-sesion')}>Iniciar sesión</button>
             <button type="button" className="btn sec" onClick={() => router.push('/registro')}>Registrarse</button>
@@ -49,9 +53,9 @@ export default function PortadaHTML({ llamar }: Props) {
 }
 
 const CSS = `
-:root{--bg:#F4F6F8;--surface:#FFFFFF;--ink:#1F2A37;--muted:#566272;--line:#D5DBE2;--blue:#2C4A6E;--help:#B7791F;--hero:#1E3550;--hero-ink:#F4F6F8;
+:root{--bg:#F4F6F8;--surface:#FFFFFF;--ink:#1F2A37;--muted:#566272;--line:#D5DBE2;--blue:#2C4A6E;--help:#B7791F;--aviso-bg:#FFF6E5;--hero:#1E3550;--hero-ink:#F4F6F8;
 --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#141A22;--surface:#1D2630;--ink:#E7ECF2;--muted:#9AA7B6;--line:#33404E;--blue:#8DB0DA;--help:#E3A94B;--hero:#0E1621}}
+@media (prefers-color-scheme:dark){:root{--bg:#141A22;--surface:#1D2630;--ink:#E7ECF2;--muted:#9AA7B6;--line:#33404E;--blue:#8DB0DA;--help:#E3A94B;--aviso-bg:#2A2214;--hero:#0E1621}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 var(--sans)}
 :focus-visible{outline:3px solid var(--help);outline-offset:2px}
@@ -80,4 +84,5 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 var(--sans
 .acciones{display:grid;gap:12px}
 .btn.sec{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
 .privacy{margin:18px 0 0;font-size:.85rem;color:var(--muted)}
+.aviso-escolar{background:var(--aviso-bg);border-left:4px solid var(--help);border-radius:0 6px 6px 0;padding:10px 14px;margin:0 0 20px;font-size:.92rem}
 `;

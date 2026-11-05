@@ -1,0 +1,244 @@
+'use dom';
+
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useRouter } from 'expo-router';
+
+import type { DatosDeteccion, OpcionesDetecte, Resultado } from '@/lib/api';
+import MarcoProceso from './marco-proceso';
+
+type Props = {
+  usuario: string;
+  llamar: (numero: string) => Promise<void>;
+  salir: () => Promise<void>;
+  cargarOpciones: () => Promise<Resultado & Partial<OpcionesDetecte>>;
+  guardar: (datos: DatosDeteccion) => Promise<Resultado & { folio?: number }>;
+  dom?: import('expo/dom').DOMProps;
+};
+
+const TEXTOS: Record<number, string> = {
+  0: 'Marca lo que has vivido o visto para ver el nivel.',
+  1: 'Riesgo bajo: ten cuidado, la violencia puede aumentar.',
+  2: 'Riesgo medio: reacciona y busca el apoyo de alguien de confianza.',
+  3: 'Riesgo alto: necesitas ayuda profesional.',
+  4: 'ALERTA: tu seguridad puede estar en peligro. Llama al 911 ahora.',
+};
+
+const colorDeNivel = (nivel: number) => ({ '--c': `var(--n${nivel})` }) as CSSProperties;
+
+export default function DetecteHTML({ usuario, llamar, salir, cargarOpciones, guardar }: Props) {
+  const router = useRouter();
+  const [opciones, setOpciones] = useState<OpcionesDetecte | null>(null);
+  const [errorCarga, setErrorCarga] = useState('');
+  const [rol, setRol] = useState('');
+  const [sobre, setSobre] = useState('');
+  const [lugar, setLugar] = useState('');
+  const [colonia, setColonia] = useState('');
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const [respuestas, setRespuestas] = useState<Record<string, string>>({});
+  const [mensaje, setMensaje] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setErrorCarga('');
+    const resultado = await cargarOpciones();
+    if (resultado.ok) {
+      setOpciones(resultado as OpcionesDetecte);
+    } else {
+      setErrorCarga(resultado.error ?? 'No se pudieron cargar las preguntas.');
+    }
+  }, [cargarOpciones]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const alternarMarca = (codigo: string, marcada: boolean) => {
+    setMarcadas((actuales) => (marcada ? [...actuales, codigo] : actuales.filter((c) => c !== codigo)));
+  };
+
+  // El violentómetro se calcula en cada cambio: es el nivel más alto marcado.
+  const nivelActual = Math.max(
+    0,
+    ...(opciones?.violentometro ?? [])
+      .filter((g) => g.preguntas.some(([codigo]) => marcadas.includes(codigo)))
+      .map((g) => g.nivel)
+  );
+
+  const enviar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setMensaje('');
+    setEnviando(true);
+    const resultado = await guardar({ ...respuestas, rol, sobre, lugar, colonia, v: marcadas });
+    setEnviando(false);
+    if (resultado.ok && resultado.folio) {
+      router.replace(`/evalua?folio=${resultado.folio}`);
+    } else {
+      setMensaje(resultado.error ?? 'No se pudieron guardar tus respuestas.');
+    }
+  };
+
+  return (
+    <MarcoProceso usuario={usuario} paso={1} llamar={llamar} salir={salir}>
+      <style>{CSS}</style>
+
+      <h1>Detecte señales de violencia</h1>
+      <p className="lead">Responde con calma. Marca solo lo que has vivido o visto, y deja en blanco lo que no quieras contestar.</p>
+      <p className="priv">Tus respuestas se guardan con tu usuario para poder darte seguimiento. En las estadísticas solo se usan cifras, sin nombres.</p>
+
+      {errorCarga !== '' && (
+        <div className="estado">
+          <p className="alert" role="alert">{errorCarga}</p>
+          <button type="button" className="btn" onClick={cargar}>Reintentar</button>
+        </div>
+      )}
+      {!opciones && errorCarga === '' && <p className="lead">Cargando preguntas...</p>}
+
+      {opciones && (
+        <div className="layout">
+          <aside className="gauge" aria-live="polite">
+            <h2>Violentómetro</h2>
+            <ol className="niveles">
+              {[...opciones.violentometro].reverse().map((g) => (
+                <li key={g.nivel} className={g.nivel === nivelActual ? 'on' : undefined} style={colorDeNivel(g.nivel)}>
+                  {g.clave.charAt(0).toUpperCase() + g.clave.slice(1)}
+                </li>
+              ))}
+            </ol>
+            <p className="gtxt">{TEXTOS[nivelActual]}</p>
+            <p className="gnota">Es una guía visual. La evaluación completa se hace en el siguiente paso.</p>
+          </aside>
+
+          <form className="formulario" onSubmit={enviar}>
+            <section className="card">
+              <h2>1. Cuéntanos un poco</h2>
+              <p className="hint">Estos datos ayudan a saber dónde se necesita más apoyo. No pedimos direcciones exactas.</p>
+              <div className="campos">
+                <div>
+                  <label className="t" htmlFor="rol">¿Quién responde?</label>
+                  <select id="rol" value={rol} onChange={(e) => setRol(e.target.value)} required>
+                    <option value="">Elige una opción</option>
+                    {opciones.roles.map((r) => <option key={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="t" htmlFor="sobre">¿A quién le está pasando?</label>
+                  <select id="sobre" value={sobre} onChange={(e) => setSobre(e.target.value)} required>
+                    <option value="">Elige una opción</option>
+                    {Object.entries(opciones.sobre).map(([clave, texto]) => (
+                      <option key={clave} value={clave}>{texto}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="t" htmlFor="lugar">¿Dónde ocurre?</label>
+                  <select id="lugar" value={lugar} onChange={(e) => setLugar(e.target.value)} required>
+                    <option value="">Elige una opción</option>
+                    {opciones.lugares.map((l) => <option key={l}>{l}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="t" htmlFor="colonia">Colonia</label>
+                  <select id="colonia" value={colonia} onChange={(e) => setColonia(e.target.value)} required>
+                    <option value="">Elige una opción</option>
+                    {opciones.colonias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section className="card">
+              <h2>2. Violentómetro</h2>
+              <p className="hint">Marca lo que ha ocurrido. Si algo te hace sentir mal, aunque no esté en la lista, también cuenta.</p>
+              {opciones.violentometro.map((g) => (
+                <fieldset key={g.nivel} style={colorDeNivel(g.nivel)}>
+                  <legend>{g.titulo}<small>{g.texto}</small></legend>
+                  {g.preguntas.map(([codigo, texto]) => (
+                    <label className="chk" key={codigo}>
+                      <input
+                        type="checkbox"
+                        checked={marcadas.includes(codigo)}
+                        onChange={(e) => alternarMarca(codigo, e.target.checked)}
+                      />
+                      <span>{texto}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </section>
+
+            <section className="card">
+              <h2>3. Señales de riesgo</h2>
+              <p className="hint">Contesta Sí o No. Puedes dejar sin responder lo que prefieras.</p>
+              {opciones.cuestionario.map((p) => (
+                <div className="preg" key={p.codigo}>
+                  <p>{p.texto}</p>
+                  {['si', 'no'].map((valor) => (
+                    <label className="op" key={valor}>
+                      <input
+                        type="radio"
+                        name={p.codigo}
+                        value={valor}
+                        checked={respuestas[p.codigo] === valor}
+                        onChange={() => setRespuestas({ ...respuestas, [p.codigo]: valor })}
+                      />
+                      {' '}{valor === 'si' ? 'Sí' : 'No'}
+                    </label>
+                  ))}
+                  {/* Mensaje de apoyo inmediato si responden Sí a la pregunta sobre hacerse daño. */}
+                  {p.apoyo && respuestas[p.codigo] === 'si' && <p className="apoyo" role="alert">{p.apoyo}</p>}
+                </div>
+              ))}
+            </section>
+
+            {mensaje !== '' && <p className="alert" role="alert">{mensaje}</p>}
+
+            <div className="fin">
+              <button className="btn" type="submit" disabled={enviando}>
+                {enviando ? 'Guardando...' : 'Guardar y continuar'}
+              </button>
+              <span>Siguiente paso: Evalúe</span>
+            </div>
+          </form>
+        </div>
+      )}
+    </MarcoProceso>
+  );
+}
+
+const CSS = `
+.priv{font-size:.88rem;color:var(--muted);max-width:66ch;margin:0 0 24px}
+.estado{display:grid;gap:12px;justify-items:start;padding-bottom:48px}
+
+.layout{display:grid;gap:20px;padding-bottom:48px}
+.gauge{order:0;position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+@media (min-width:900px){.layout{grid-template-columns:1fr 250px;align-items:start}.gauge{order:2;top:16px}}
+.gauge h2{font:600 1.05rem var(--serif);margin:0 0 8px}
+.niveles{list-style:none;margin:0;padding:0;display:flex;flex-direction:row-reverse;gap:6px}
+@media (min-width:900px){.niveles{flex-direction:column;gap:8px}}
+.niveles li{flex:1;border-left:6px solid var(--c);background:var(--bg);border-radius:4px;padding:5px 10px;font-size:.82rem;font-weight:600;opacity:.45;transition:opacity .3s,background .3s}
+.niveles li.on{opacity:1;background:var(--c);color:var(--surface)}
+.gtxt{font-size:.88rem;margin:10px 0 0}
+.gnota{display:none;font-size:.8rem;color:var(--muted);margin:8px 0 0}
+@media (min-width:900px){.gnota{display:block}}
+
+.formulario{display:grid;gap:20px;min-width:0}
+.card .hint{color:var(--muted);font-size:.92rem;margin:0 0 18px}
+.campos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+label.t{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+
+fieldset{border:0;border-left:6px solid var(--c);margin:0 0 18px;padding:2px 0 2px 14px;min-width:0}
+fieldset:last-child{margin-bottom:0}
+legend{padding:0;font-weight:600}
+legend small{display:block;font-weight:400;color:var(--muted);font-size:.88rem}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:4px 0;border-radius:6px;cursor:pointer;line-height:1.4}
+.chk:hover{background:var(--bg)}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue);flex:none}
+
+.preg{padding:12px 0;border-top:1px solid var(--line)}
+.preg:first-of-type{border-top:0;padding-top:0}
+.preg p{margin:0 0 8px}
+.preg .apoyo{margin:10px 0 0}
+.op{display:inline-flex;gap:6px;align-items:center;margin-right:20px;cursor:pointer}
+.op input{width:18px;height:18px;accent-color:var(--blue)}
+`;
