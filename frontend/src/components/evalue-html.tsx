@@ -37,9 +37,10 @@ function Velocimetro({ nivel }: { nivel: number }) {
       {NOMBRES.map((nombre, i) => {
         const inicio = punto(180 - i * 45 - 1, RADIO);
         const fin = punto(180 - (i + 1) * 45 + 1, RADIO);
-        const etiqueta = punto(180 - (i + 0.5) * 45, RADIO + 24);
-        const activo = i + 1 === nivel;
         // Las etiquetas de los extremos se alinean hacia afuera para no encimarse con el arco.
+        const esExtremo = i === 0 || i === 3;
+        const etiqueta = punto(180 - (i + 0.5) * 45, RADIO + (esExtremo ? 24 : 32));
+        const activo = i + 1 === nivel;
         const alineacion = i === 0 ? 'end' : i === 3 ? 'start' : 'middle';
         return (
           <g key={nombre}>
