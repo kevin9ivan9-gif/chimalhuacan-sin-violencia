@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paso 1 · Detecte · Chimalhuacán sin violencia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#F4F6F8;--surface:#FFFFFF;--ink:#1F2A37;--muted:#566272;--line:#D5DBE2;--blue:#2C4A6E;--help:#B7791F;--helpbg:#FFF6E5;--err:#A12B2B;--errbg:#FBEAEA;--hero:#1E3550;--hero-ink:#F4F6F8;
+    --n1:#3C7A57;--n2:#B7791F;--n3:#C2542D;--n4:#A12B2B;
+    --serif:"Newsreader",Georgia,serif;--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+    @media (prefers-color-scheme:dark){:root{--bg:#141A22;--surface:#1D2630;--ink:#E7ECF2;--muted:#9AA7B6;--line:#33404E;--blue:#8DB0DA;--help:#E3A94B;--helpbg:#2A2214;--err:#F08A8A;--errbg:#34191B;--hero:#0E1621;--n1:#6BBF8F;--n2:#E3A94B;--n3:#EE8F69;--n4:#F08A8A}}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 var(--sans)}
+    a{color:var(--blue)}
+    :focus-visible{outline:3px solid var(--help);outline-offset:2px}
+    .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+    /* Barra superior y pasos */
+    header.top{background:var(--hero);color:var(--hero-ink)}
+    header.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;flex-wrap:wrap}
+    .brand{font:600 1.15rem var(--serif);color:var(--hero-ink);text-decoration:none}
+    .quien{font-size:.9rem;opacity:.9}
+    .quien a{color:var(--hero-ink);margin-left:10px}
+    .sos{background:var(--helpbg);border-bottom:2px solid var(--help);font-size:.92rem}
+    .sos .wrap{padding-top:8px;padding-bottom:8px}
+    .sos a{color:var(--ink);font-weight:600}
+    .pasos{list-style:none;margin:0;padding:18px 0;display:flex;gap:6px;overflow-x:auto;counter-reset:p}
+    .pasos li{counter-increment:p;flex:1;min-width:96px;font-size:.82rem;color:var(--muted);border-top:4px solid var(--line);padding-top:6px;white-space:nowrap}
+    .pasos li::before{content:counter(p) ". "}
+    .pasos li.on{color:var(--ink);font-weight:600;border-top-color:var(--blue)}
+
+    h1{font:600 clamp(1.8rem,5vw,2.5rem)/1.15 var(--serif);margin:8px 0 8px}
+    .lead{color:var(--muted);max-width:60ch;margin:0 0 8px}
+    .priv{font-size:.88rem;color:var(--muted);max-width:66ch;margin:0 0 24px}
+
+    /* Disposición: formulario + violentómetro */
+    .layout{display:grid;gap:20px;padding-bottom:48px}
+    @media (min-width:900px){.layout{grid-template-columns:1fr 250px;align-items:start}.gauge{order:2;position:sticky;top:16px}}
+    .gauge{order:0;position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+    .gauge h2{font:600 1.05rem var(--serif);margin:0 0 8px}
+    .niveles{list-style:none;margin:0;padding:0;display:flex;flex-direction:row-reverse;gap:6px}
+    @media (min-width:900px){.niveles{flex-direction:column;gap:8px}}
+    .niveles li{flex:1;border-left:6px solid var(--c);background:var(--bg);border-radius:4px;padding:5px 10px;font-size:.82rem;font-weight:600;opacity:.45;transition:opacity .3s,background .3s}
+    .niveles li.on{opacity:1;background:var(--c);color:var(--surface)}
+    .gtxt{font-size:.88rem;margin:10px 0 0}
+    .gnota{display:none;font-size:.8rem;color:var(--muted);margin:8px 0 0}
+    @media (min-width:900px){.gnota{display:block}}
+
+    form{display:grid;gap:20px}
+    .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px}
+    .card h2{font:600 1.35rem/1.25 var(--serif);margin:0 0 4px}
+    .card .hint{color:var(--muted);font-size:.92rem;margin:0 0 18px}
+    .campos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+    label.t{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+    select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+
+    fieldset{border:0;border-left:6px solid var(--c);margin:0 0 18px;padding:2px 0 2px 14px;min-width:0}
+    fieldset:last-child{margin-bottom:0}
+    legend{padding:0;font-weight:600}
+    legend small{display:block;font-weight:400;color:var(--muted);font-size:.88rem}
+    .chk{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:4px 0;border-radius:6px;cursor:pointer;line-height:1.4}
+    .chk:hover{background:var(--bg)}
+    .chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue);flex:none}
+
+    .preg{padding:12px 0;border-top:1px solid var(--line)}
+    .preg:first-of-type{border-top:0;padding-top:0}
+    .preg p{margin:0 0 8px}
+    .op{display:inline-flex;gap:6px;align-items:center;margin-right:20px;cursor:pointer}
+    .op input{width:18px;height:18px;accent-color:var(--blue)}
+    .apoyo{background:var(--helpbg);border-left:4px solid var(--help);border-radius:0 6px 6px 0;padding:10px 14px;margin:10px 0 0;font-size:.93rem}
+
+    .alert{background:var(--errbg);color:var(--err);border-left:4px solid var(--err);border-radius:0 6px 6px 0;padding:10px 14px;margin:0 0 4px}
+    .btn{background:var(--blue);color:var(--surface);border:0;border-radius:6px;padding:13px 24px;font:600 1rem var(--sans);cursor:pointer}
+    .btn:hover{filter:brightness(1.1)}
+    .fin{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+    .fin span{color:var(--muted);font-size:.9rem}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('detecte') }}">Chimalhuacán sin violencia</a>
+      <span class="quien">{{ session['usuario'] }} <a href="{{ url_for('logout') }}">Salir</a></span>
+    </div>
+  </header>
+  <div class="sos"><div class="wrap">Si estás en peligro ahora, llama al <a href="tel:911">911</a>. Para denunciar sin dar tu nombre: <a href="tel:089">089</a>.</div></div>
+
+  <main class="wrap">
+    <ol class="pasos" aria-label="Pasos del proceso">
+      <li class="on" aria-current="step">Detecte</li><li>Evalúe</li><li>Oriente</li><li>Canalice</li><li>Dé seguimiento</li><li>Indicadores</li>
+    </ol>
+
+    <h1>Detecte señales de violencia</h1>
+    <p class="lead">Responde con calma. Marca solo lo que has vivido o visto, y deja en blanco lo que no quieras contestar.</p>
+    <p class="priv">Tus respuestas se guardan con tu usuario para poder darte seguimiento. En las estadísticas solo se usan cifras, sin nombres.</p>
+
+    <div class="layout">
+      <aside class="gauge" aria-live="polite">
+        <h2>Violentómetro</h2>
+        <ol class="niveles">
+          {% for g in violentometro|reverse %}
+          <li data-n="{{ g.nivel }}" style="--c:var(--n{{ g.nivel }})">{{ g.clave|capitalize }}</li>
+          {% endfor %}
+        </ol>
+        <p class="gtxt" id="gtxt">Marca lo que has vivido o visto para ver el nivel.</p>
+        <p class="gnota">Es una guía visual. La evaluación completa se hace en el siguiente paso.</p>
+      </aside>
+
+      <form method="post" action="{{ url_for('detecte') }}">
+        {% with mensajes = get_flashed_messages() %}
+          {% if mensajes %}<p class="alert" role="alert">{{ mensajes[0] }}</p>{% endif %}
+        {% endwith %}
+
+        <section class="card">
+          <h2>1. Cuéntanos un poco</h2>
+          <p class="hint">Estos datos ayudan a saber dónde se necesita más apoyo. No pedimos direcciones exactas.</p>
+          <div class="campos">
+            <div><label class="t" for="rol">¿Quién responde?</label>
+              <select id="rol" name="rol" required><option value="">Elige una opción</option>
+                {% for r in roles %}<option>{{ r }}</option>{% endfor %}</select></div>
+            <div><label class="t" for="sobre">¿A quién le está pasando?</label>
+              <select id="sobre" name="sobre" required><option value="">Elige una opción</option>
+                {% for k, v in sobre.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+            <div><label class="t" for="lugar">¿Dónde ocurre?</label>
+              <select id="lugar" name="lugar" required><option value="">Elige una opción</option>
+                {% for l in lugares %}<option>{{ l }}</option>{% endfor %}</select></div>
+            <div><label class="t" for="colonia">Colonia</label>
+              <select id="colonia" name="colonia" required><option value="">Elige una opción</option>
+                {% for c in colonias %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>2. Violentómetro</h2>
+          <p class="hint">Marca lo que ha ocurrido. Si algo te hace sentir mal, aunque no esté en la lista, también cuenta.</p>
+          {% for g in violentometro %}
+          <fieldset style="--c:var(--n{{ g.nivel }})">
+            <legend>{{ g.titulo }}<small>{{ g.texto }}</small></legend>
+            {% for codigo, texto in g.preguntas %}
+            <label class="chk"><input type="checkbox" name="v" value="{{ codigo }}" data-n="{{ g.nivel }}"><span>{{ texto }}</span></label>
+            {% endfor %}
+          </fieldset>
+          {% endfor %}
+        </section>
+
+        <section class="card">
+          <h2>3. Señales de riesgo</h2>
+          <p class="hint">Contesta Sí o No. Puedes dejar sin responder lo que prefieras.</p>
+          {% for p in cuestionario %}
+          <div class="preg">
+            <p>{{ p.texto }}</p>
+            <label class="op"><input type="radio" name="{{ p.codigo }}" value="si" {% if p.apoyo %}data-apoyo="{{ p.codigo }}"{% endif %}> Sí</label>
+            <label class="op"><input type="radio" name="{{ p.codigo }}" value="no" {% if p.apoyo %}data-apoyo="{{ p.codigo }}"{% endif %}> No</label>
+            {% if p.apoyo %}<p class="apoyo" id="apoyo-{{ p.codigo }}" role="alert" hidden>{{ p.apoyo }}</p>{% endif %}
+          </div>
+          {% endfor %}
+        </section>
+
+        <div class="fin">
+          <button class="btn" type="submit">Guardar y continuar</button>
+          <span>Siguiente paso: Evalúe</span>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const TEXTOS = {
+      0: 'Marca lo que has vivido o visto para ver el nivel.',
+      1: 'Riesgo bajo: ten cuidado, la violencia puede aumentar.',
+      2: 'Riesgo medio: reacciona y busca el apoyo de alguien de confianza.',
+      3: 'Riesgo alto: necesitas ayuda profesional.',
+      4: 'ALERTA: tu seguridad puede estar en peligro. Llama al 911 ahora.'
+    };
+    const marcas = document.querySelectorAll('input[name="v"]');
+    const niveles = document.querySelectorAll('.niveles li');
+
+    function actualizar() {
+      let max = 0;
+      marcas.forEach(m => { if (m.checked) max = Math.max(max, +m.dataset.n); });
+      niveles.forEach(li => li.classList.toggle('on', +li.dataset.n === max));
+      document.getElementById('gtxt').textContent = TEXTOS[max];
+    }
+    marcas.forEach(m => m.addEventListener('change', actualizar));
+
+    // Mensaje de apoyo inmediato si responden Sí a la pregunta sobre hacerse daño.
+    document.querySelectorAll('[data-apoyo]').forEach(r => r.addEventListener('change', () => {
+      const caja = document.getElementById('apoyo-' + r.dataset.apoyo);
+      caja.hidden = !(r.value === 'si' && r.checked);
+    }));
+    actualizar();
+  </script>
+</body>
+</html>
