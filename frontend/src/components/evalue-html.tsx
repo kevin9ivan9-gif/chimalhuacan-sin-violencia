@@ -150,8 +150,10 @@ export default function EvalueHTML({ usuario, folio, llamar, salir, cargarEvalua
           </p>
 
           <div className="fin">
+            <button type="button" className="btn" onClick={() => router.replace(`/oriente?folio=${folio}`)}>
+              Continuar a Oriente
+            </button>
             <button type="button" className="btn sec" onClick={() => router.replace('/detecte')}>Responder de nuevo</button>
-            <span>Siguiente paso: Oriente (disponible próximamente)</span>
           </div>
         </div>
       )}

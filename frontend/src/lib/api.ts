@@ -43,6 +43,48 @@ export type Evaluacion = {
   fecha: string;
 };
 
+export type Orientacion = {
+  folio: number;
+  nivel: number;
+  nombre: string;
+  sobre: string;
+  lugar: string;
+  apoyo: string | null;
+  mensaje: string;
+  recomendaciones: string[];
+  pasos: string[];
+  recursos: { nombre: string; numero: string; marcar: string; texto: string }[];
+};
+
+export type Institucion = {
+  clave: string;
+  nombre: string;
+  atiende: string;
+  telefono: string;
+  direccion: string;
+  horario: string;
+};
+
+export type Canalizacion = {
+  institucion: Institucion;
+  fecha: string;
+  fue_la_sugerida: boolean;
+};
+
+export type DatosCanalice = {
+  folio: number;
+  nivel: number;
+  nombre: string;
+  sobre: string;
+  apoyo: string | null;
+  sugerida: Institucion;
+  motivo: string;
+  instituciones: Institucion[];
+  canalizacion: Canalizacion | null;
+};
+
+const FOLIO_VALIDO = /^\d+$/;
+
 async function pedir<T extends object = object>(ruta: string, cuerpo?: object): Promise<Resultado & Partial<T>> {
   const control = new AbortController();
   const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
@@ -111,8 +153,29 @@ export function guardarDeteccion(datos: DatosDeteccion) {
 }
 
 export async function obtenerEvaluacion(folio: string) {
-  if (!/^\d+$/.test(folio)) {
+  if (!FOLIO_VALIDO.test(folio)) {
     return { ok: false, error: 'No encontramos esa evaluación.' } as Resultado & Partial<Evaluacion>;
   }
   return pedir<Evaluacion>(`/api/evaluacion/${folio}`);
+}
+
+export async function obtenerOrientacion(folio: string) {
+  if (!FOLIO_VALIDO.test(folio)) {
+    return { ok: false, error: 'No encontramos ese caso.' } as Resultado & Partial<Orientacion>;
+  }
+  return pedir<Orientacion>(`/api/oriente/${folio}`);
+}
+
+export async function obtenerCanalizacion(folio: string) {
+  if (!FOLIO_VALIDO.test(folio)) {
+    return { ok: false, error: 'No encontramos ese caso.' } as Resultado & Partial<DatosCanalice>;
+  }
+  return pedir<DatosCanalice>(`/api/canalice/${folio}`);
+}
+
+export async function confirmarCanalizacion(folio: string, institucion: string, confirmo: boolean) {
+  if (!FOLIO_VALIDO.test(folio)) {
+    return { ok: false, error: 'No encontramos ese caso.' } as Resultado & { canalizacion?: Canalizacion };
+  }
+  return pedir<{ canalizacion: Canalizacion }>(`/api/canalice/${folio}`, { institucion, confirmo });
 }

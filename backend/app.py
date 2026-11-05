@@ -7,6 +7,9 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     GET  /api/detecte/opciones  roles, lugares, sobre, colonias, violentómetro y cuestionario
     POST /api/detecte           guarda las respuestas, calcula la evaluación y devuelve el folio
     GET  /api/evaluacion/<folio> nivel de riesgo de un folio propio
+    GET  /api/oriente/<folio>   orientación personalizada de un folio propio
+    GET  /api/canalice/<folio>  institución sugerida, lista y canalización guardada
+    POST /api/canalice/<folio>  guarda la canalización confirmada (simulación, no envía nada)
 
 Rutas HTML viejas (siguen aquí mientras se termina el frontend):
     /login, /iniciar-sesion, /registro, /detecte, /evalua/<id>, /logout
@@ -27,6 +30,9 @@ from flask_cors import CORS
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
+
+from instituciones import INSTITUCION_POR_CLAVE, INSTITUCIONES
+from orientacion import construir_orientacion
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "chimalhuacan.db")
@@ -167,6 +173,53 @@ def guardar_evaluacion(db, deteccion_id):
     db.execute("INSERT OR IGNORE INTO evaluaciones (deteccion_id, nivel) VALUES (?, ?)", (deteccion_id, nivel))
 
 
+def cargar_caso(db, folio, usuario):
+    """Devuelve los datos de un folio de ese usuario, o None si no existe o es de otra persona.
+    Los folios guardados antes de existir Evalúe, o desde las rutas HTML viejas, se evalúan aquí."""
+    deteccion = db.execute("SELECT * FROM detecciones WHERE id = ? AND usuario = ?", (folio, usuario)).fetchone()
+    if not deteccion:
+        return None
+    guardar_evaluacion(db, folio)
+    db.commit()
+    evaluacion = db.execute("SELECT nivel, fecha FROM evaluaciones WHERE deteccion_id = ?", (folio,)).fetchone()
+    marcadas, respuestas = respuestas_de_deteccion(db, folio)
+    apoyo = None
+    if evaluacion["nivel"] == NIVEL_ALERTA:
+        apoyo = APOYO_C06 if respuestas.get("c06") == "si" else APOYO_ALERTA
+    return {"folio": folio, "sobre": deteccion["sobre"], "lugar": deteccion["lugar"], "nivel": evaluacion["nivel"],
+            "fecha": evaluacion["fecha"], "marcadas": marcadas, "respuestas": respuestas, "apoyo": apoyo}
+
+
+# ---------------------------------------------------------------------------
+# Paso 4 (Canalice): institución sugerida
+# ---------------------------------------------------------------------------
+def sugerir_institucion(nivel, lugar, marcadas, respuestas):
+    """Elige la institución sugerida. Regla acordada: se usa la primera que se cumpla.
+
+    1. Alerta, salvo que haya llegado ahí solo por c06  -> Seguridad Pública
+    2. Alerta solo por c06                              -> Trabajo Social
+    3. Marcó v16 (contacto sexual sin permiso)          -> Instituto de la Mujer
+    4. Ocurre en la escuela                             -> Escuela / Orientación
+    5. Ocurre en casa                                   -> DIF
+    6. Calle, internet o varios lugares                 -> Trabajo Social
+
+    Protección Civil nunca se sugiere: solo aparece en la lista para elegirla.
+    La persona puede aceptar, elegir otra o no canalizar. Devuelve (clave, motivo).
+    """
+    if nivel == NIVEL_ALERTA:
+        sin_c06 = {codigo: valor for codigo, valor in respuestas.items() if codigo != "c06"}
+        if calcular_riesgo(marcadas, sin_c06)[0] == NIVEL_ALERTA:
+            return "seguridad", "El resultado fue Alerta y puede haber peligro físico inmediato."
+        return "trabajo_social", "La respuesta sobre hacerse daño indica que es importante recibir acompañamiento cercano."
+    if "v16" in marcadas:
+        return "mujer", "Se marcó una situación de contacto sexual sin permiso, que requiere atención especializada."
+    if lugar == "En la escuela":
+        return "escuela", "La situación ocurre en la escuela."
+    if lugar == "En casa":
+        return "dif", "La situación ocurre en casa."
+    return "trabajo_social", "La situación ocurre fuera de casa y de la escuela, o en varios lugares."
+
+
 # ---------------------------------------------------------------------------
 # Base de datos
 # ---------------------------------------------------------------------------
@@ -210,6 +263,13 @@ def verificar_estructura_bd():
                 id           INTEGER PRIMARY KEY AUTOINCREMENT,
                 deteccion_id INTEGER NOT NULL UNIQUE REFERENCES detecciones(id),
                 nivel        INTEGER NOT NULL, -- 1=Bajo, 2=Medio, 3=Alto, 4=Alerta
+                fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS canalizaciones (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                deteccion_id INTEGER NOT NULL UNIQUE REFERENCES detecciones(id),
+                institucion  TEXT NOT NULL, -- clave elegida (ver instituciones.py)
+                sugerida     TEXT NOT NULL, -- clave que sugirió la regla
                 fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
         """)
@@ -390,20 +450,76 @@ def api_detecte():
 def api_evaluacion(folio):
     """Devuelve la evaluación de un folio. Cada persona solo puede ver las suyas."""
     with closing(conectar()) as db:
-        if not db.execute("SELECT 1 FROM detecciones WHERE id = ? AND usuario = ?", (folio, g.usuario)).fetchone():
-            return error_api("No encontramos esa evaluación.", 404)
-        # Los folios guardados antes de existir Evalúe, o desde las rutas HTML viejas, se evalúan aquí.
-        guardar_evaluacion(db, folio)
-        db.commit()
-        evaluacion = db.execute("SELECT nivel, fecha FROM evaluaciones WHERE deteccion_id = ?", (folio,)).fetchone()
-        marcadas, respuestas = respuestas_de_deteccion(db, folio)
-    _, motivos = calcular_riesgo(marcadas, respuestas)
-    nivel = evaluacion["nivel"]
-    apoyo = None
-    if nivel == NIVEL_ALERTA:
-        apoyo = APOYO_C06 if respuestas.get("c06") == "si" else APOYO_ALERTA
-    return jsonify(ok=True, folio=folio, nivel=nivel, **NIVELES[nivel], motivos=motivos,
-                   apoyo=apoyo, fecha=evaluacion["fecha"])
+        caso = cargar_caso(db, folio, g.usuario)
+    if not caso:
+        return error_api("No encontramos esa evaluación.", 404)
+    _, motivos = calcular_riesgo(caso["marcadas"], caso["respuestas"])
+    return jsonify(ok=True, folio=folio, nivel=caso["nivel"], **NIVELES[caso["nivel"]], motivos=motivos,
+                   apoyo=caso["apoyo"], fecha=caso["fecha"])
+
+
+@app.route("/api/oriente/<int:folio>")
+@token_requerido
+def api_oriente(folio):
+    """Orientación personalizada según el nivel, a quién le pasa y dónde ocurre."""
+    with closing(conectar()) as db:
+        caso = cargar_caso(db, folio, g.usuario)
+    if not caso:
+        return error_api("No encontramos ese caso.", 404)
+    orientacion = construir_orientacion(caso["nivel"], caso["sobre"], caso["lugar"], caso["respuestas"])
+    return jsonify(ok=True, folio=folio, nivel=caso["nivel"], nombre=NIVELES[caso["nivel"]]["nombre"],
+                   sobre=caso["sobre"], lugar=caso["lugar"], apoyo=caso["apoyo"], **orientacion)
+
+
+def datos_canalizacion(db, folio):
+    """Devuelve la canalización ya guardada de un folio, o None."""
+    fila = db.execute("SELECT institucion, sugerida, fecha FROM canalizaciones WHERE deteccion_id = ?",
+                      (folio,)).fetchone()
+    if not fila:
+        return None
+    return {"institucion": INSTITUCION_POR_CLAVE[fila["institucion"]], "fecha": fila["fecha"],
+            "fue_la_sugerida": fila["institucion"] == fila["sugerida"]}
+
+
+@app.route("/api/canalice/<int:folio>")
+@token_requerido
+def api_canalice(folio):
+    """Institución sugerida, lista para elegir y canalización ya guardada, si existe."""
+    with closing(conectar()) as db:
+        caso = cargar_caso(db, folio, g.usuario)
+        if not caso:
+            return error_api("No encontramos ese caso.", 404)
+        canalizacion = datos_canalizacion(db, folio)
+    clave, motivo = sugerir_institucion(caso["nivel"], caso["lugar"], caso["marcadas"], caso["respuestas"])
+    return jsonify(ok=True, folio=folio, nivel=caso["nivel"], nombre=NIVELES[caso["nivel"]]["nombre"],
+                   sobre=caso["sobre"], apoyo=caso["apoyo"], sugerida=INSTITUCION_POR_CLAVE[clave], motivo=motivo,
+                   instituciones=INSTITUCIONES, canalizacion=canalizacion)
+
+
+@app.route("/api/canalice/<int:folio>", methods=["POST"])
+@token_requerido
+def api_canalice_confirmar(folio):
+    """Guarda la canalización si la persona confirmó. Es una simulación: no envía nada a ninguna institución.
+    Espera: { institucion: "dif", confirmo: true }"""
+    datos = leer_json()
+    clave = texto(datos, "institucion")
+    with closing(conectar()) as db:
+        caso = cargar_caso(db, folio, g.usuario)
+        if not caso:
+            return error_api("No encontramos ese caso.", 404)
+        if clave not in INSTITUCION_POR_CLAVE:
+            return error_api("Elige una institución de la lista.", 400)
+        if datos.get("confirmo") is not True:
+            return error_api("Para canalizar el caso debes confirmar que estás de acuerdo.", 400)
+        sugerida, _ = sugerir_institucion(caso["nivel"], caso["lugar"], caso["marcadas"], caso["respuestas"])
+        try:
+            db.execute("INSERT INTO canalizaciones (deteccion_id, institucion, sugerida) VALUES (?, ?, ?)",
+                       (folio, clave, sugerida))
+            db.commit()
+        except sqlite3.IntegrityError:
+            return error_api("Este caso ya fue canalizado.", 409)
+        canalizacion = datos_canalizacion(db, folio)
+    return jsonify(ok=True, folio=folio, canalizacion=canalizacion), 201
 
 
 # ---------------------------------------------------------------------------
