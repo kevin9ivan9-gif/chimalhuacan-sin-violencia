@@ -1,30 +1,55 @@
-"""Proyecto 5º semestre: Chimalhuacán sin violencia.
-Ventana 1: login          (templates/login.html)  -> portada con el botón Iniciar sesión
-Ventana 2: iniciar sesión (templates/iniciar_sesion.html)
-Ventana 2b: registro      (templates/registro.html)
-Ventana 3: Detecte        (templates/detecte.html)  <- paso 1 del flujo
+"""Proyecto 5º semestre: Chimalhuacán sin violencia (Centinela Digital).
 
-Uso (con el venv activado):
-    pip install flask
+API JSON para la app de Expo (rutas que empiezan con /api):
+    POST /api/registro          crea una cuenta y devuelve un token
+    POST /api/iniciar-sesion    revisa usuario y contraseña y devuelve un token
+    GET  /api/yo                dice quién es el dueño del token
+    GET  /api/detecte/opciones  roles, lugares, sobre, colonias, violentómetro y cuestionario
+    POST /api/detecte           guarda las respuestas y devuelve el folio
+
+Rutas HTML viejas (siguen aquí mientras se termina el frontend):
+    /login, /iniciar-sesion, /registro, /detecte, /evalua/<id>, /logout
+
+Uso (dentro de la carpeta backend, con el venv activado):
+    pip install -r requirements.txt
     python app.py
 """
 import os
 import re
 import sqlite3
-import webbrowser
 from contextlib import closing
 from functools import wraps
-from threading import Timer
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from dotenv import load_dotenv
+from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask_cors import CORS
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "chimalhuacan.db")
 
+# La clave secreta vive en backend/.env, que nunca se sube a Git.
+load_dotenv(os.path.join(BASE, ".env"))
+SECRET_KEY = os.environ.get("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("Falta SECRET_KEY. Crea backend/.env usando backend/.env.example como guía.")
+
 app = Flask(__name__, template_folder=os.path.join(BASE, "templates"))
-# Cambia esto por una clave larga y secreta (o ponla en una variable de entorno).
-app.secret_key = os.environ.get("SECRET_KEY", "cambia-esta-clave-por-una-larga-y-secreta")
+app.secret_key = SECRET_KEY
+# Conserva el orden original de los datos (por ejemplo, "yo" antes que "otra") y los acentos.
+app.json.sort_keys = False
+app.json.ensure_ascii = False
+
+# CORS deja que el frontend web, que corre en otra dirección, llame a la API.
+# Permitir cualquier origen es aceptable aquí porque la API usa un token en el
+# encabezado Authorization y no cookies: otra página web no tiene ese token.
+CORS(app, resources={r"/api/*": {"origins": "*"}})
+
+# Token firmado: cualquiera puede leerlo, pero nadie puede alterarlo sin SECRET_KEY.
+serializador = URLSafeTimedSerializer(SECRET_KEY, salt="token-api")
+TOKEN_DURACION = 7 * 24 * 60 * 60  # 7 días, en segundos
 
 # ---------------------------------------------------------------------------
 # Contenido del paso 1 (Detecte). Para cambiar preguntas, edita aquí.
@@ -157,7 +182,144 @@ def login_requerido(vista):
 
 
 # ---------------------------------------------------------------------------
-# Rutas
+# Ayudantes de la API
+# ---------------------------------------------------------------------------
+def error_api(mensaje, codigo):
+    """Todas las respuestas de error de la API tienen la forma { ok: false, error }."""
+    return jsonify(ok=False, error=mensaje), codigo
+
+
+def leer_json():
+    """Devuelve el cuerpo de la petición como diccionario, o {} si no es válido."""
+    datos = request.get_json(silent=True)
+    return datos if isinstance(datos, dict) else {}
+
+
+def texto(datos, campo):
+    """Lee un campo de texto; si falta o es de otro tipo, devuelve una cadena vacía."""
+    valor = datos.get(campo)
+    return valor if isinstance(valor, str) else ""
+
+
+def crear_token(usuario):
+    return serializador.dumps({"usuario": usuario})
+
+
+def token_requerido(vista):
+    """Pide el encabezado 'Authorization: Bearer <token>' y guarda el usuario en g.usuario."""
+    @wraps(vista)
+    def envoltura(*args, **kwargs):
+        tipo, _, token = request.headers.get("Authorization", "").partition(" ")
+        if tipo.lower() != "bearer" or not token.strip():
+            return error_api("Debes iniciar sesión.", 401)
+        try:
+            datos = serializador.loads(token.strip(), max_age=TOKEN_DURACION)
+        except SignatureExpired:
+            return error_api("Tu sesión expiró. Inicia sesión de nuevo.", 401)
+        except BadSignature:
+            return error_api("Tu sesión no es válida. Inicia sesión de nuevo.", 401)
+        with closing(conectar()) as db:
+            existe = db.execute("SELECT 1 FROM usuarios WHERE usuario = ?", (datos["usuario"],)).fetchone()
+        if not existe:
+            return error_api("Tu sesión no es válida. Inicia sesión de nuevo.", 401)
+        g.usuario = datos["usuario"]
+        return vista(*args, **kwargs)
+    return envoltura
+
+
+@app.errorhandler(HTTPException)
+def manejar_error_http(e):
+    """En /api los errores (404, 405, 500...) también se responden en JSON."""
+    if request.path.startswith("/api/"):
+        return error_api(e.description, e.code)
+    return e
+
+
+# ---------------------------------------------------------------------------
+# Rutas de la API
+# ---------------------------------------------------------------------------
+@app.route("/api/registro", methods=["POST"])
+def api_registro():
+    datos = leer_json()
+    usuario = texto(datos, "usuario").strip()
+    password = texto(datos, "password")
+    confirmar = texto(datos, "confirmar")
+    if not USUARIO_RE.match(usuario):
+        return error_api("El usuario debe tener de 3 a 40 caracteres: letras, números, punto, guion o guion bajo.", 400)
+    if len(password) < 8:
+        return error_api("La contraseña debe tener al menos 8 caracteres.", 400)
+    if password != confirmar:
+        return error_api("Las contraseñas no coinciden.", 400)
+    with closing(conectar()) as db:
+        if db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(?)", (usuario,)).fetchone():
+            return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
+        try:
+            db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (?, ?)",
+                       (usuario, generate_password_hash(password)))
+            db.commit()
+        except sqlite3.IntegrityError:  # dos personas pidieron el mismo nombre al mismo tiempo
+            return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
+    return jsonify(ok=True, token=crear_token(usuario), usuario=usuario), 201
+
+
+@app.route("/api/iniciar-sesion", methods=["POST"])
+def api_iniciar_sesion():
+    datos = leer_json()
+    usuario = texto(datos, "usuario").strip()
+    password = texto(datos, "password")
+    with closing(conectar()) as db:
+        fila = db.execute("SELECT * FROM usuarios WHERE usuario = ?", (usuario,)).fetchone()
+    if fila and check_password_hash(fila["password_hash"], password):
+        return jsonify(ok=True, token=crear_token(fila["usuario"]), usuario=fila["usuario"])
+    return error_api("Usuario o contraseña incorrectos.", 401)
+
+
+@app.route("/api/yo")
+@token_requerido
+def api_yo():
+    return jsonify(ok=True, usuario=g.usuario)
+
+
+@app.route("/api/detecte/opciones")
+@token_requerido
+def api_detecte_opciones():
+    with closing(conectar()) as db:
+        colonias = [dict(fila) for fila in db.execute("SELECT id, nombre FROM colonias ORDER BY id")]
+    return jsonify(ok=True, roles=ROLES, lugares=LUGARES, sobre=SOBRE, colonias=colonias,
+                   violentometro=VIOLENTOMETRO, cuestionario=CUESTIONARIO)
+
+
+@app.route("/api/detecte", methods=["POST"])
+@token_requerido
+def api_detecte():
+    """Espera: { rol, lugar, sobre, colonia, v: ["v01", ...], c01: "si" | "no", ... }"""
+    datos = leer_json()
+    rol = texto(datos, "rol")
+    lugar = texto(datos, "lugar")
+    sobre = texto(datos, "sobre")
+    with closing(conectar()) as db:
+        ids_colonias = {str(fila["id"]): fila["id"] for fila in db.execute("SELECT id FROM colonias")}
+        colonia_id = ids_colonias.get(str(datos.get("colonia")))
+        if rol not in ROLES or lugar not in LUGARES or sobre not in SOBRE or colonia_id is None:
+            return error_api("Completa los datos de la parte 1 para continuar.", 400)
+        cur = db.execute(
+            "INSERT INTO detecciones (usuario, rol, lugar, sobre, colonia_id) VALUES (?, ?, ?, ?, ?)",
+            (g.usuario, rol, lugar, sobre, colonia_id))
+        did = cur.lastrowid
+        marcadas = datos.get("v") if isinstance(datos.get("v"), list) else []
+        filas = [(did, c, 1) for c in sorted(CODIGOS_V.intersection(m for m in marcadas if isinstance(m, str)))]
+        for p in CUESTIONARIO:
+            resp = datos.get(p["codigo"])
+            if resp in ("si", "no"):
+                filas.append((did, p["codigo"], 1 if resp == "si" else 0))
+        db.executemany(
+            "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (?, ?, ?)", filas)
+        db.commit()
+    return jsonify(ok=True, folio=did), 201
+
+
+# ---------------------------------------------------------------------------
+# Rutas HTML viejas (usan cookies; la app de Expo no las necesita)
 # ---------------------------------------------------------------------------
 @app.route("/")
 def raiz():
@@ -270,9 +432,10 @@ def logout():
 
 if __name__ == '__main__':
     verificar_estructura_bd()
+    # Con el recargador activo Flask arranca dos veces; así el aviso solo sale una vez.
     if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
         verificar_plantillas()
-    # Con debug=True Flask arranca dos veces; así el navegador se abre solo una.
-    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
-        Timer(1, lambda: webbrowser.open_new("http://127.0.0.1:5000/")).start()
-    app.run(debug=True, port=5000)
+    # host="0.0.0.0" deja que el celular entre por la IP de la computadora en el WiFi.
+    # debug queda apagado porque su consola permitiría ejecutar código a otros en esa red;
+    # use_reloader reinicia Flask solo cuando guardas cambios.
+    app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=True)
