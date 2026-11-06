@@ -150,6 +150,11 @@ export async function registrarse(usuario: string, password: string, confirmar: 
   return entrar(await pedir<{ token: string }>('/api/registro', { usuario, password, confirmar }));
 }
 
+export async function cambiarPassword(actual: string, nueva: string, confirmar: string): Promise<Resultado> {
+  // Al cambiarla, el token anterior deja de servir: entrar() guarda el nuevo.
+  return entrar(await pedir<{ token: string }>('/api/cambiar-password', { actual, nueva, confirmar }));
+}
+
 // Pregunta a Flask de quién es el token guardado.
 // sesionInvalida indica que no hay sesión; si solo falló la conexión, el token se conserva.
 export async function obtenerUsuario(): Promise<{ usuario?: string; rol?: string; error?: string; sesionInvalida?: boolean }> {

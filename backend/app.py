@@ -3,6 +3,7 @@
 API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/registro          crea una cuenta y devuelve un token
     POST /api/iniciar-sesion    revisa usuario y contraseña y devuelve un token
+    POST /api/cambiar-password  cambia la contraseña propia y devuelve un token nuevo
     GET  /api/yo                dice quién es el dueño del token
     GET  /api/detecte/opciones  roles, lugares, sobre, colonias, violentómetro y cuestionario
     POST /api/detecte           guarda las respuestas, calcula la evaluación y devuelve el folio
@@ -29,6 +30,8 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from functools import wraps
+import hashlib
+import hmac
 
 from dotenv import load_dotenv
 from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
@@ -444,8 +447,14 @@ def texto(datos, campo):
     return valor if isinstance(valor, str) else ""
 
 
-def crear_token(usuario):
-    return serializador.dumps({"usuario": usuario})
+def huella_password(password_hash):
+    """Valor que cambia junto con la contraseña. Va dentro del token para que, al cambiarla,
+    dejen de servir los tokens anteriores. No permite recuperar la contraseña."""
+    return hmac.new(SECRET_KEY.encode(), password_hash.encode(), hashlib.sha256).hexdigest()
+
+
+def crear_token(usuario, password_hash):
+    return serializador.dumps({"usuario": usuario, "huella": huella_password(password_hash)})
 
 
 def token_requerido(vista):
@@ -462,8 +471,11 @@ def token_requerido(vista):
         except BadSignature:
             return error_api("Tu sesión no es válida. Inicia sesión de nuevo.", 401)
         with closing(conectar()) as db:
-            fila = db.execute("SELECT rol FROM usuarios WHERE usuario = ?", (datos["usuario"],)).fetchone()
-        if not fila:
+            fila = db.execute("SELECT rol, password_hash FROM usuarios WHERE usuario = ?",
+                              (datos["usuario"],)).fetchone()
+        huella = datos.get("huella")
+        if not fila or not isinstance(huella, str) \
+                or not hmac.compare_digest(huella, huella_password(fila["password_hash"])):
             return error_api("Tu sesión no es válida. Inicia sesión de nuevo.", 401)
         g.usuario = datos["usuario"]
         g.rol = fila["rol"]  # se lee de la base en cada petición, no del token
@@ -507,13 +519,13 @@ def api_registro():
     with closing(conectar()) as db:
         if db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(?)", (usuario,)).fetchone():
             return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
+        password_hash = generate_password_hash(password)
         try:
-            db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (?, ?)",
-                       (usuario, generate_password_hash(password)))
+            db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (?, ?)", (usuario, password_hash))
             db.commit()
         except sqlite3.IntegrityError:  # dos personas pidieron el mismo nombre al mismo tiempo
             return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
-    return jsonify(ok=True, token=crear_token(usuario), usuario=usuario), 201
+    return jsonify(ok=True, token=crear_token(usuario, password_hash), usuario=usuario), 201
 
 
 @app.route("/api/iniciar-sesion", methods=["POST"])
@@ -524,8 +536,33 @@ def api_iniciar_sesion():
     with closing(conectar()) as db:
         fila = db.execute("SELECT * FROM usuarios WHERE usuario = ?", (usuario,)).fetchone()
     if fila and check_password_hash(fila["password_hash"], password):
-        return jsonify(ok=True, token=crear_token(fila["usuario"]), usuario=fila["usuario"])
+        return jsonify(ok=True, token=crear_token(fila["usuario"], fila["password_hash"]), usuario=fila["usuario"])
     return error_api("Usuario o contraseña incorrectos.", 401)
+
+
+@app.route("/api/cambiar-password", methods=["POST"])
+@token_requerido
+def api_cambiar_password():
+    """Cambia la contraseña de quien tiene la sesión. Los tokens anteriores dejan de servir,
+    en cualquier dispositivo, y esta sesión recibe uno nuevo. Espera: { actual, nueva, confirmar }"""
+    datos = leer_json()
+    actual = texto(datos, "actual")
+    nueva = texto(datos, "nueva")
+    confirmar = texto(datos, "confirmar")
+    with closing(conectar()) as db:
+        fila = db.execute("SELECT password_hash FROM usuarios WHERE usuario = ?", (g.usuario,)).fetchone()
+        if not check_password_hash(fila["password_hash"], actual):
+            return error_api("La contraseña actual no es correcta.", 400)
+        if len(nueva) < 8:
+            return error_api("La contraseña nueva debe tener al menos 8 caracteres.", 400)
+        if nueva != confirmar:
+            return error_api("Las contraseñas no coinciden.", 400)
+        if nueva == actual:
+            return error_api("La contraseña nueva debe ser distinta de la actual.", 400)
+        password_hash = generate_password_hash(nueva)
+        db.execute("UPDATE usuarios SET password_hash = ? WHERE usuario = ?", (password_hash, g.usuario))
+        db.commit()
+    return jsonify(ok=True, token=crear_token(g.usuario, password_hash))
 
 
 @app.route("/api/yo")

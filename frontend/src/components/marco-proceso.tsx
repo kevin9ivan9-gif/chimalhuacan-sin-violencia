@@ -19,7 +19,7 @@ export type PropsMarco = {
 };
 
 type Props = PropsMarco & {
-  paso: number; // de 1 a 6
+  paso?: number; // de 1 a 6; se omite en pantallas fuera del proceso, como Cuenta
   children: ReactNode;
 };
 
@@ -66,6 +66,7 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
             {rol === 'personal' && (
               <button type="button" onClick={() => router.replace('/personal')}>Panel de personal</button>
             )}
+            <button type="button" onClick={() => router.replace('/cuenta')}>Cambiar contraseña</button>
             <span className="nombre">{usuario}</span>
             <button type="button" onClick={cerrarSesion}>Salir</button>
           </span>
