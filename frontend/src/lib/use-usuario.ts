@@ -3,17 +3,17 @@ import { useRouter } from 'expo-router';
 
 import { obtenerUsuario } from './api';
 
-// Para pantallas que requieren sesión: da el nombre del usuario o manda a la portada.
+// Para pantallas que requieren sesión: da el usuario y su rol, o manda a la portada.
 export function useUsuario() {
   const router = useRouter();
-  const [usuario, setUsuario] = useState('');
+  const [sesion, setSesion] = useState({ usuario: '', rol: '' });
 
   useEffect(() => {
     obtenerUsuario().then((resultado) => {
       if (resultado.sesionInvalida) router.replace('/');
-      else if (resultado.usuario) setUsuario(resultado.usuario);
+      else if (resultado.usuario) setSesion({ usuario: resultado.usuario, rol: resultado.rol ?? '' });
     });
   }, [router]);
 
-  return usuario;
+  return sesion;
 }

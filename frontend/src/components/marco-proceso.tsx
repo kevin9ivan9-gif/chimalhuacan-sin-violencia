@@ -1,20 +1,52 @@
 // Barra superior, aviso de 911 y 089 y barra de pasos de las 6 pantallas del proceso.
 // No lleva 'use dom' porque se usa DENTRO de los DOM components, no desde una ruta.
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 
-const PASOS = ['Detecte', 'Evalúe', 'Oriente', 'Canalice', 'Dé seguimiento', 'Indicadores'];
+import type { Aviso, Resultado } from '@/lib/api';
 
-type Props = {
+const PASOS = ['Detecte', 'Evalúe', 'Oriente', 'Canalice', 'Dé seguimiento', 'Indicadores'];
+const REVISAR_AVISOS_CADA = 30000; // 30 segundos
+
+// Lo que cada DOM component recibe de useMarco() y le pasa a este marco.
+export type PropsMarco = {
   usuario: string;
-  paso: number; // de 1 a 6
+  rol: string;
   llamar: (numero: string) => Promise<void>;
   salir: () => Promise<void>;
+  cargarAvisos: () => Promise<Resultado & { avisos?: Aviso[] }>;
+  marcarAviso: (id: number) => Promise<Resultado>;
+};
+
+type Props = PropsMarco & {
+  paso: number; // de 1 a 6
   children: ReactNode;
 };
 
-export default function MarcoProceso({ usuario, paso, llamar, salir, children }: Props) {
+export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargarAvisos, marcarAviso, children }: Props) {
   const router = useRouter();
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
+
+  // Avisos dentro de la página: se revisan al abrir la pantalla y cada 30 segundos.
+  useEffect(() => {
+    const revisar = async () => {
+      const resultado = await cargarAvisos();
+      if (resultado.ok) setAvisos(resultado.avisos ?? []);
+    };
+    revisar();
+    const temporizador = setInterval(revisar, REVISAR_AVISOS_CADA);
+    return () => clearInterval(temporizador);
+  }, [cargarAvisos]);
+
+  const cerrarAviso = async (id: number) => {
+    await marcarAviso(id);
+    setAvisos((actuales) => actuales.filter((aviso) => aviso.id !== id));
+  };
+
+  const verAviso = async (aviso: Aviso) => {
+    await cerrarAviso(aviso.id);
+    router.replace(`/seguimiento?folio=${aviso.folio}`);
+  };
 
   const cerrarSesion = async () => {
     await salir();
@@ -29,7 +61,12 @@ export default function MarcoProceso({ usuario, paso, llamar, salir, children }:
         <div className="wrap">
           <span className="brand">Chimalhuacán sin violencia</span>
           <span className="quien">
-            {usuario}{' '}
+            <button type="button" onClick={() => router.replace('/detecte')}>Nuevo caso</button>
+            <button type="button" onClick={() => router.replace('/seguimiento')}>Mis casos</button>
+            {rol === 'personal' && (
+              <button type="button" onClick={() => router.replace('/personal')}>Panel de personal</button>
+            )}
+            <span className="nombre">{usuario}</span>
             <button type="button" onClick={cerrarSesion}>Salir</button>
           </span>
         </div>
@@ -43,6 +80,20 @@ export default function MarcoProceso({ usuario, paso, llamar, salir, children }:
           <button type="button" className="enlace" onClick={() => llamar('089')}>089</button>.
         </div>
       </div>
+
+      {avisos.length > 0 && (
+        <div className="avisos" role="status">
+          <div className="wrap">
+            {avisos.map((aviso) => (
+              <p className="aviso-caso" key={aviso.id}>
+                <span>Tu caso con folio {aviso.folio} cambió a <strong>{aviso.estado}</strong>.</span>
+                <button type="button" onClick={() => verAviso(aviso)}>Ver</button>
+                <button type="button" onClick={() => cerrarAviso(aviso.id)}>Entendido</button>
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
 
       <main className="wrap">
         <ol className="pasos" aria-label="Pasos del proceso">
@@ -73,8 +124,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 var(--sans
 header.top{background:var(--hero);color:var(--hero-ink)}
 header.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;flex-wrap:wrap}
 .top .brand{font:600 1.15rem var(--serif);color:var(--hero-ink)}
-.quien{font-size:.9rem}
-.quien button{margin-left:10px;background:none;border:0;padding:0;font:inherit;color:var(--hero-ink);text-decoration:underline;cursor:pointer}
+.quien{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:.9rem;padding:6px 0}
+.quien .nombre{opacity:.85}
+.quien button{background:none;border:0;padding:0;font:inherit;color:var(--hero-ink);text-decoration:underline;cursor:pointer}
+.avisos{background:var(--surface);border-bottom:1px solid var(--line)}
+.aviso-caso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0;padding:10px 0;font-size:.92rem;border-left:4px solid var(--blue);padding-left:12px}
+.aviso-caso span{flex:1;min-width:200px}
+.aviso-caso button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--blue);text-decoration:underline;cursor:pointer}
 .sos{background:var(--helpbg);border-bottom:2px solid var(--help);font-size:.92rem}
 .sos .wrap{padding-top:8px;padding-bottom:8px}
 .sos .enlace{background:none;border:0;padding:0;font:inherit;color:var(--ink);font-weight:600;text-decoration:underline;cursor:pointer}

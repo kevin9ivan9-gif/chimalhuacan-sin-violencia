@@ -4,12 +4,9 @@ import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } 
 import { useRouter } from 'expo-router';
 
 import type { DatosDeteccion, OpcionesDetecte, Resultado } from '@/lib/api';
-import MarcoProceso from './marco-proceso';
+import MarcoProceso, { type PropsMarco } from './marco-proceso';
 
-type Props = {
-  usuario: string;
-  llamar: (numero: string) => Promise<void>;
-  salir: () => Promise<void>;
+type Props = PropsMarco & {
   cargarOpciones: () => Promise<Resultado & Partial<OpcionesDetecte>>;
   guardar: (datos: DatosDeteccion) => Promise<Resultado & { folio?: number }>;
   dom?: import('expo/dom').DOMProps;
@@ -25,7 +22,7 @@ const TEXTOS: Record<number, string> = {
 
 const colorDeNivel = (nivel: number) => ({ '--c': `var(--n${nivel})` }) as CSSProperties;
 
-export default function DetecteHTML({ usuario, llamar, salir, cargarOpciones, guardar }: Props) {
+export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props) {
   const router = useRouter();
   const [opciones, setOpciones] = useState<OpcionesDetecte | null>(null);
   const [errorCarga, setErrorCarga] = useState('');
@@ -78,7 +75,7 @@ export default function DetecteHTML({ usuario, llamar, salir, cargarOpciones, gu
   };
 
   return (
-    <MarcoProceso usuario={usuario} paso={1} llamar={llamar} salir={salir}>
+    <MarcoProceso {...marco} paso={1}>
       <style>{CSS}</style>
 
       <h1>Detecte señales de violencia</h1>
@@ -185,7 +182,9 @@ export default function DetecteHTML({ usuario, llamar, salir, cargarOpciones, gu
                     </label>
                   ))}
                   {/* Mensaje de apoyo inmediato si responden Sí a la pregunta sobre hacerse daño. */}
-                  {p.apoyo && respuestas[p.codigo] === 'si' && <p className="apoyo" role="alert">{p.apoyo}</p>}
+                  {p.apoyo && respuestas[p.codigo] === 'si' && (
+                    <p className="apoyo" role="alert">{sobre === 'otra' && p.apoyo_otra ? p.apoyo_otra : p.apoyo}</p>
+                  )}
                 </div>
               ))}
             </section>

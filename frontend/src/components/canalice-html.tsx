@@ -4,13 +4,10 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'expo-router';
 
 import type { Canalizacion, DatosCanalice, Institucion, Resultado } from '@/lib/api';
-import MarcoProceso from './marco-proceso';
+import MarcoProceso, { type PropsMarco } from './marco-proceso';
 
-type Props = {
-  usuario: string;
+type Props = PropsMarco & {
   folio: string;
-  llamar: (numero: string) => Promise<void>;
-  salir: () => Promise<void>;
   cargarDatos: (folio: string) => Promise<Resultado & Partial<DatosCanalice>>;
   confirmar: (folio: string, institucion: string, confirmo: boolean) => Promise<Resultado & { canalizacion?: Canalizacion }>;
   dom?: import('expo/dom').DOMProps;
@@ -26,8 +23,9 @@ function DatosDeContacto({ institucion }: { institucion: Institucion }) {
   );
 }
 
-export default function CanaliceHTML({ usuario, folio, llamar, salir, cargarDatos, confirmar }: Props) {
+export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }: Props) {
   const router = useRouter();
+  const { llamar } = marco;
   const [datos, setDatos] = useState<DatosCanalice | null>(null);
   const [error, setError] = useState('');
   const [elegida, setElegida] = useState('');
@@ -71,7 +69,7 @@ export default function CanaliceHTML({ usuario, folio, llamar, salir, cargarDato
   const canalizacion = datos?.canalizacion;
 
   return (
-    <MarcoProceso usuario={usuario} paso={4} llamar={llamar} salir={salir}>
+    <MarcoProceso {...marco} paso={4}>
       <style>{CSS}</style>
 
       <button type="button" className="regresar" onClick={() => router.replace(`/oriente?folio=${folio}`)}>
@@ -119,7 +117,9 @@ export default function CanaliceHTML({ usuario, folio, llamar, salir, cargarDato
               <DatosDeContacto institucion={canalizacion.institucion} />
               <p className="fecha">Fecha de registro: {canalizacion.fecha}</p>
               <div className="fin">
-                <span>Siguiente paso: Dé seguimiento (disponible próximamente)</span>
+                <button type="button" className="btn" onClick={() => router.replace(`/seguimiento?folio=${folio}`)}>
+                  Continuar a Dé seguimiento
+                </button>
               </div>
             </section>
           ) : (

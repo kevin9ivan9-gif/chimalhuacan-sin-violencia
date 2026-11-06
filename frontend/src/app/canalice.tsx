@@ -1,21 +1,18 @@
-import { Linking } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import CanaliceHTML from '@/components/canalice-html';
-import { cerrarSesion, confirmarCanalizacion, obtenerCanalizacion } from '@/lib/api';
-import { useUsuario } from '@/lib/use-usuario';
+import { confirmarCanalizacion, obtenerCanalizacion } from '@/lib/api';
+import { useMarco } from '@/lib/use-marco';
 
 export default function Canalice() {
-  const usuario = useUsuario();
+  const marco = useMarco();
   const { folio } = useLocalSearchParams<{ folio?: string }>();
 
   return (
     <CanaliceHTML
       dom={{ style: { flex: 1 } }}
-      usuario={usuario}
+      {...marco}
       folio={folio ?? ''}
-      llamar={async (numero) => Linking.openURL(`tel:${numero}`)}
-      salir={cerrarSesion}
       cargarDatos={obtenerCanalizacion}
       confirmar={confirmarCanalizacion}
     />

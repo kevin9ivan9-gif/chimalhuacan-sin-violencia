@@ -4,13 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 
 import type { Evaluacion, Resultado } from '@/lib/api';
-import MarcoProceso from './marco-proceso';
+import MarcoProceso, { type PropsMarco } from './marco-proceso';
 
-type Props = {
-  usuario: string;
+type Props = PropsMarco & {
   folio: string;
-  llamar: (numero: string) => Promise<void>;
-  salir: () => Promise<void>;
   cargarEvaluacion: (folio: string) => Promise<Resultado & Partial<Evaluacion>>;
   dom?: import('expo/dom').DOMProps;
 };
@@ -72,8 +69,9 @@ function Velocimetro({ nivel }: { nivel: number }) {
   );
 }
 
-export default function EvalueHTML({ usuario, folio, llamar, salir, cargarEvaluacion }: Props) {
+export default function EvalueHTML({ folio, cargarEvaluacion, ...marco }: Props) {
   const router = useRouter();
+  const { llamar } = marco;
   const [evaluacion, setEvaluacion] = useState<Evaluacion | null>(null);
   const [error, setError] = useState('');
 
@@ -93,7 +91,7 @@ export default function EvalueHTML({ usuario, folio, llamar, salir, cargarEvalua
   }, [cargar, folio, router]);
 
   return (
-    <MarcoProceso usuario={usuario} paso={2} llamar={llamar} salir={salir}>
+    <MarcoProceso {...marco} paso={2}>
       <style>{CSS}</style>
 
       <h1>Evaluación del nivel de riesgo</h1>

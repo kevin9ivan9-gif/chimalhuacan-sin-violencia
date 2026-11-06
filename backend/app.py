@@ -10,6 +10,11 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     GET  /api/oriente/<folio>   orientación personalizada de un folio propio
     GET  /api/canalice/<folio>  institución sugerida, lista y canalización guardada
     POST /api/canalice/<folio>  guarda la canalización confirmada (simulación, no envía nada)
+    GET  /api/seguimiento       casos propios con su línea de tiempo
+    GET  /api/avisos            cambios de estado sin leer
+    POST /api/avisos/<id>/visto marca un aviso propio como leído
+    GET  /api/personal/casos    todos los casos con su bitácora (solo personal)
+    POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
 
 Rutas HTML viejas (siguen aquí mientras se termina el frontend):
     /login, /iniciar-sesion, /registro, /detecte, /evalua/<id>, /logout
@@ -22,6 +27,7 @@ import os
 import re
 import sqlite3
 from contextlib import closing
+from datetime import datetime, timezone
 from functools import wraps
 
 from dotenv import load_dotenv
@@ -105,7 +111,8 @@ CUESTIONARIO = [
     {"codigo": "c04", "texto": "¿Te han dicho que no cuentes lo que pasa, o que algo malo ocurrirá si lo haces?"},
     {"codigo": "c05", "texto": "¿Esta situación pasa cada vez con más frecuencia o con más fuerza?"},
     {"codigo": "c06", "texto": "¿Has sentido que no quieres seguir adelante o has pensado en hacerte daño?",
-     "apoyo": "Gracias por decirlo. No tienes que pasar por esto sola o solo. Puedes llamar a la Línea de la Vida al 800 911 2000, y si es urgente, al 911."},
+     "apoyo": "Gracias por decirlo. No tienes que pasar por esto sola o solo. Puedes llamar a la Línea de la Vida al 800 911 2000, y si es urgente, al 911.",
+     "apoyo_otra": "Gracias por decirlo. Si esa persona ha pensado en hacerse daño, no tiene que pasar por esto sola. Pueden llamar juntos a la Línea de la Vida al 800 911 2000, y si es urgente, al 911."},
     {"codigo": "c07", "texto": "¿Hay una persona adulta de confianza que sepa lo que está pasando?"},
 ]
 
@@ -124,7 +131,8 @@ NIVELES = {
     3: {"clave": "alto", "nombre": "Alto", "texto": "Riesgo alto: necesitas ayuda profesional."},
     4: {"clave": "alerta", "nombre": "Alerta", "texto": "ALERTA: tu seguridad puede estar en peligro. Llama al 911 ahora."},
 }
-APOYO_C06 = next(p["apoyo"] for p in CUESTIONARIO if p["codigo"] == "c06")
+PREGUNTA_C06 = next(p for p in CUESTIONARIO if p["codigo"] == "c06")
+APOYO_C06 = {"yo": PREGUNTA_C06["apoyo"], "otra": PREGUNTA_C06["apoyo_otra"]}
 APOYO_ALERTA = "Tu seguridad puede estar en peligro. Llama al 911 ahora."
 
 
@@ -152,7 +160,7 @@ def calcular_riesgo(marcadas, respuestas):
         motivos.append("Indicaste que te han pedido no contar lo que pasa o que la situación aumenta; por eso sube un nivel.")
     if respuestas.get("c06") == "si":
         nivel = NIVEL_ALERTA
-        motivos.append("Tu respuesta sobre hacerte daño lleva a Alerta para que recibas apoyo de inmediato.")
+        motivos.append("La respuesta sobre hacerse daño lleva a Alerta para ofrecer apoyo de inmediato.")
     if base == NIVEL_ALERTA:
         nivel = NIVEL_ALERTA
     return nivel, motivos
@@ -185,9 +193,94 @@ def cargar_caso(db, folio, usuario):
     marcadas, respuestas = respuestas_de_deteccion(db, folio)
     apoyo = None
     if evaluacion["nivel"] == NIVEL_ALERTA:
-        apoyo = APOYO_C06 if respuestas.get("c06") == "si" else APOYO_ALERTA
+        apoyo = APOYO_C06[deteccion["sobre"]] if respuestas.get("c06") == "si" else APOYO_ALERTA
     return {"folio": folio, "sobre": deteccion["sobre"], "lugar": deteccion["lugar"], "nivel": evaluacion["nivel"],
-            "fecha": evaluacion["fecha"], "marcadas": marcadas, "respuestas": respuestas, "apoyo": apoyo}
+            "fecha": fecha_local(evaluacion["fecha"]), "marcadas": marcadas, "respuestas": respuestas, "apoyo": apoyo}
+
+
+# ---------------------------------------------------------------------------
+# Paso 5 (Dé seguimiento): estados del caso y bitácora
+# ---------------------------------------------------------------------------
+ROL_COMUN, ROL_PERSONAL = "comun", "personal"
+ESTADOS = [
+    {"clave": "recibido", "nombre": "Recibido"},
+    {"clave": "en_revision", "nombre": "En revisión"},
+    {"clave": "canalizado", "nombre": "Canalizado"},
+    {"clave": "en_atencion", "nombre": "En atención"},
+    {"clave": "concluido", "nombre": "Concluido"},
+]
+NOMBRE_ESTADO = {e["clave"]: e["nombre"] for e in ESTADOS}
+# La persona debe aceptar la canalización: sin ella, el personal no puede usar estos estados.
+ESTADOS_QUE_REQUIEREN_CANALIZACION = {"canalizado", "en_atencion"}
+AUTOR_SISTEMA = "sistema"
+
+
+def registrar_estado(db, deteccion_id, estado, autor=AUTOR_SISTEMA, visto=1):
+    """Agrega un renglón a la bitácora. visto=0 hace que la persona reciba un aviso. No hace commit."""
+    db.execute("INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto) VALUES (?, ?, ?, ?)",
+               (deteccion_id, estado, autor, visto))
+
+
+def asegurar_bitacora(db):
+    """Agrega la historia de los casos que no la tienen: los anteriores a esta tabla
+    o los guardados desde las rutas HTML viejas. Se puede ejecutar varias veces. No hace commit."""
+    db.execute("""
+        INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto, fecha)
+        SELECT d.id, 'recibido', ?, 1, d.fecha FROM detecciones d
+        WHERE NOT EXISTS (SELECT 1 FROM bitacora_casos b WHERE b.deteccion_id = d.id AND b.estado = 'recibido')
+    """, (AUTOR_SISTEMA,))
+    db.execute("""
+        INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto, fecha)
+        SELECT c.deteccion_id, 'canalizado', ?, 1, c.fecha FROM canalizaciones c
+        WHERE NOT EXISTS (SELECT 1 FROM bitacora_casos b WHERE b.deteccion_id = c.deteccion_id AND b.estado = 'canalizado')
+    """, (AUTOR_SISTEMA,))
+
+
+def bitacoras_de(db, folios):
+    """Devuelve { folio: [renglones de la bitácora, del más antiguo al más nuevo] }."""
+    resultado = {folio: [] for folio in folios}
+    for fila in db.execute("SELECT deteccion_id, estado, autor, fecha FROM bitacora_casos ORDER BY id"):
+        if fila["deteccion_id"] in resultado:
+            resultado[fila["deteccion_id"]].append(fila)
+    return resultado
+
+
+def linea_de_tiempo(renglones):
+    """Convierte la bitácora en los 5 pasos de la línea de tiempo. El estado actual es el último renglón."""
+    actual = renglones[-1]["estado"]
+    indice_actual = next(i for i, e in enumerate(ESTADOS) if e["clave"] == actual)
+    fechas = {r["estado"]: fecha_local(r["fecha"]) for r in renglones}  # si se repite un estado, queda la más reciente
+    # "omitido": el caso pasó este estado sin registrarlo (por ejemplo, concluido sin canalizar).
+    return actual, [{**e, "hecho": i <= indice_actual and e["clave"] in fechas, "actual": i == indice_actual,
+                     "omitido": i < indice_actual and e["clave"] not in fechas,
+                     "fecha": fechas.get(e["clave"]) if i <= indice_actual else None}
+                    for i, e in enumerate(ESTADOS)]
+
+
+def datos_de_caso(fila, renglones):
+    """Datos del caso que puede ver su dueño o el personal. El personal además recibe más campos."""
+    actual, linea = linea_de_tiempo(renglones)
+    return {"folio": fila["id"], "fecha": fecha_local(fila["fecha"]), "lugar": fila["lugar"], "sobre": SOBRE[fila["sobre"]],
+            "nivel": fila["nivel"], "nivel_nombre": NIVELES[fila["nivel"]]["nombre"],
+            "institucion": INSTITUCION_POR_CLAVE[fila["institucion"]]["nombre"] if fila["institucion"] else None,
+            "estado": actual, "estado_nombre": NOMBRE_ESTADO[actual], "linea": linea}
+
+
+CONSULTA_CASOS = """
+    SELECT d.id, d.usuario, d.fecha, d.lugar, d.sobre, col.nombre AS colonia, e.nivel, c.institucion
+    FROM detecciones d
+    JOIN colonias col ON col.id = d.colonia_id
+    JOIN evaluaciones e ON e.deteccion_id = d.id
+    LEFT JOIN canalizaciones c ON c.deteccion_id = d.id
+"""
+
+
+def asegurar_evaluaciones(db):
+    """Evalúa los casos sin evaluación (por ejemplo, los guardados desde las rutas HTML viejas)."""
+    filas = db.execute("""SELECT d.id FROM detecciones d
+                          WHERE NOT EXISTS (SELECT 1 FROM evaluaciones e WHERE e.deteccion_id = d.id)""").fetchall()
+    for fila in filas:
+        guardar_evaluacion(db, fila["id"])
 
 
 # ---------------------------------------------------------------------------
@@ -272,14 +365,30 @@ def verificar_estructura_bd():
                 sugerida     TEXT NOT NULL, -- clave que sugirió la regla
                 fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS bitacora_casos (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                deteccion_id INTEGER NOT NULL REFERENCES detecciones(id),
+                estado       TEXT NOT NULL,    -- recibido, en_revision, canalizado, en_atencion, concluido
+                autor        TEXT NOT NULL,    -- usuario del personal, o "sistema"
+                visto        INTEGER NOT NULL DEFAULT 1, -- 0 = la persona tiene un aviso sin leer
+                fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
         """)
+        # Las bases creadas antes de la Parte 5 no tienen la columna rol. Solo al agregarla
+        # el usuario admin pasa a ser "personal"; quien se registre después siempre es común.
+        columnas = {fila["name"] for fila in db.execute("PRAGMA table_info(usuarios)")}
+        if "rol" not in columnas:
+            db.execute(f"ALTER TABLE usuarios ADD COLUMN rol TEXT NOT NULL DEFAULT '{ROL_COMUN}'")
+            db.execute("UPDATE usuarios SET rol = ? WHERE usuario = 'admin'", (ROL_PERSONAL,))
         db.executemany("INSERT OR IGNORE INTO colonias (nombre) VALUES (?)", [
             ("San Agustín Atlapulco",), ("Santa María Nativitas",), ("Xochiaca",),
             ("San Lorenzo",), ("Transfiguración",), ("Otra / no sé",)])
         if not db.execute("SELECT 1 FROM usuarios").fetchone():
-            db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (?, ?)",
-                       ("admin", generate_password_hash("admin123")))
+            db.execute("INSERT INTO usuarios (usuario, password_hash, rol) VALUES (?, ?, ?)",
+                       ("admin", generate_password_hash("admin123"), ROL_PERSONAL))
             print("Usuario de prueba creado -> usuario: admin | contraseña: admin123 (cámbialo)")
+        asegurar_evaluaciones(db)
+        asegurar_bitacora(db)
         db.commit()
 
 
@@ -310,6 +419,14 @@ def login_requerido(vista):
 # ---------------------------------------------------------------------------
 # Ayudantes de la API
 # ---------------------------------------------------------------------------
+def fecha_local(fecha_utc):
+    """SQLite guarda las fechas en hora UTC. Esto las convierte a la hora de la computadora para mostrarlas."""
+    if not fecha_utc:
+        return None
+    fecha = datetime.strptime(fecha_utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    return fecha.astimezone().strftime("%d/%m/%Y %H:%M")
+
+
 def error_api(mensaje, codigo):
     """Todas las respuestas de error de la API tienen la forma { ok: false, error }."""
     return jsonify(ok=False, error=mensaje), codigo
@@ -345,10 +462,21 @@ def token_requerido(vista):
         except BadSignature:
             return error_api("Tu sesión no es válida. Inicia sesión de nuevo.", 401)
         with closing(conectar()) as db:
-            existe = db.execute("SELECT 1 FROM usuarios WHERE usuario = ?", (datos["usuario"],)).fetchone()
-        if not existe:
+            fila = db.execute("SELECT rol FROM usuarios WHERE usuario = ?", (datos["usuario"],)).fetchone()
+        if not fila:
             return error_api("Tu sesión no es válida. Inicia sesión de nuevo.", 401)
         g.usuario = datos["usuario"]
+        g.rol = fila["rol"]  # se lee de la base en cada petición, no del token
+        return vista(*args, **kwargs)
+    return envoltura
+
+
+def personal_requerido(vista):
+    """Solo deja pasar al personal operativo. Se usa debajo de @token_requerido."""
+    @wraps(vista)
+    def envoltura(*args, **kwargs):
+        if g.rol != ROL_PERSONAL:
+            return error_api("Solo el personal puede ver esta información.", 403)
         return vista(*args, **kwargs)
     return envoltura
 
@@ -403,7 +531,7 @@ def api_iniciar_sesion():
 @app.route("/api/yo")
 @token_requerido
 def api_yo():
-    return jsonify(ok=True, usuario=g.usuario)
+    return jsonify(ok=True, usuario=g.usuario, rol=g.rol)
 
 
 @app.route("/api/detecte/opciones")
@@ -441,6 +569,7 @@ def api_detecte():
         db.executemany(
             "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (?, ?, ?)", filas)
         guardar_evaluacion(db, did)
+        registrar_estado(db, did, "recibido")
         db.commit()
     return jsonify(ok=True, folio=did), 201
 
@@ -477,7 +606,7 @@ def datos_canalizacion(db, folio):
                       (folio,)).fetchone()
     if not fila:
         return None
-    return {"institucion": INSTITUCION_POR_CLAVE[fila["institucion"]], "fecha": fila["fecha"],
+    return {"institucion": INSTITUCION_POR_CLAVE[fila["institucion"]], "fecha": fecha_local(fila["fecha"]),
             "fue_la_sugerida": fila["institucion"] == fila["sugerida"]}
 
 
@@ -515,11 +644,100 @@ def api_canalice_confirmar(folio):
         try:
             db.execute("INSERT INTO canalizaciones (deteccion_id, institucion, sugerida) VALUES (?, ?, ?)",
                        (folio, clave, sugerida))
+            registrar_estado(db, folio, "canalizado")
             db.commit()
         except sqlite3.IntegrityError:
             return error_api("Este caso ya fue canalizado.", 409)
         canalizacion = datos_canalizacion(db, folio)
     return jsonify(ok=True, folio=folio, canalizacion=canalizacion), 201
+
+
+@app.route("/api/seguimiento")
+@token_requerido
+def api_seguimiento():
+    """Casos de la persona, del más nuevo al más antiguo, con su línea de tiempo."""
+    with closing(conectar()) as db:
+        asegurar_evaluaciones(db)
+        asegurar_bitacora(db)
+        db.commit()
+        filas = db.execute(CONSULTA_CASOS + " WHERE d.usuario = ? ORDER BY d.id DESC", (g.usuario,)).fetchall()
+        bitacoras = bitacoras_de(db, [f["id"] for f in filas])
+    return jsonify(ok=True, casos=[datos_de_caso(f, bitacoras[f["id"]]) for f in filas])
+
+
+@app.route("/api/avisos")
+@token_requerido
+def api_avisos():
+    """Cambios de estado de los casos de la persona que aún no ha leído."""
+    with closing(conectar()) as db:
+        filas = db.execute("""
+            SELECT b.id, b.deteccion_id AS folio, b.estado, b.fecha
+            FROM bitacora_casos b JOIN detecciones d ON d.id = b.deteccion_id
+            WHERE d.usuario = ? AND b.visto = 0 ORDER BY b.id
+        """, (g.usuario,)).fetchall()
+    return jsonify(ok=True, avisos=[{"id": f["id"], "folio": f["folio"], "estado": NOMBRE_ESTADO[f["estado"]],
+                                     "fecha": fecha_local(f["fecha"])} for f in filas])
+
+
+@app.route("/api/avisos/<int:aviso_id>/visto", methods=["POST"])
+@token_requerido
+def api_aviso_visto(aviso_id):
+    """Marca un aviso como leído. Cada persona solo puede marcar los suyos."""
+    with closing(conectar()) as db:
+        cur = db.execute("""
+            UPDATE bitacora_casos SET visto = 1
+            WHERE id = ? AND deteccion_id IN (SELECT id FROM detecciones WHERE usuario = ?)
+        """, (aviso_id, g.usuario))
+        db.commit()
+    if cur.rowcount == 0:
+        return error_api("No encontramos ese aviso.", 404)
+    return jsonify(ok=True)
+
+
+@app.route("/api/personal/casos")
+@token_requerido
+@personal_requerido
+def api_personal_casos():
+    """Todos los casos con su bitácora. Solo para el personal."""
+    with closing(conectar()) as db:
+        asegurar_evaluaciones(db)
+        asegurar_bitacora(db)
+        db.commit()
+        filas = db.execute(CONSULTA_CASOS + " ORDER BY d.id DESC").fetchall()
+        bitacoras = bitacoras_de(db, [f["id"] for f in filas])
+    casos = []
+    for fila in filas:
+        renglones = bitacoras[fila["id"]]
+        casos.append({**datos_de_caso(fila, renglones), "usuario": fila["usuario"], "colonia": fila["colonia"],
+                      "bitacora": [{"estado": NOMBRE_ESTADO[r["estado"]], "autor": r["autor"],
+                                    "fecha": fecha_local(r["fecha"])}
+                                   for r in renglones]})
+    return jsonify(ok=True, estados=ESTADOS, casos=casos)
+
+
+@app.route("/api/personal/casos/<int:folio>/estado", methods=["POST"])
+@token_requerido
+@personal_requerido
+def api_personal_cambiar_estado(folio):
+    """Cambia el estado de un caso, lo anota en la bitácora y deja un aviso para su dueño.
+    Espera: { estado: "en_revision" }"""
+    estado = texto(leer_json(), "estado")
+    if estado not in NOMBRE_ESTADO:
+        return error_api("Elige un estado de la lista.", 400)
+    with closing(conectar()) as db:
+        if not db.execute("SELECT 1 FROM detecciones WHERE id = ?", (folio,)).fetchone():
+            return error_api("No encontramos ese caso.", 404)
+        asegurar_bitacora(db)
+        actual = db.execute("SELECT estado FROM bitacora_casos WHERE deteccion_id = ? ORDER BY id DESC LIMIT 1",
+                            (folio,)).fetchone()["estado"]
+        if estado == actual:
+            return error_api("El caso ya está en ese estado.", 400)
+        if estado in ESTADOS_QUE_REQUIEREN_CANALIZACION and not db.execute(
+                "SELECT 1 FROM canalizaciones WHERE deteccion_id = ?", (folio,)).fetchone():
+            return error_api("La persona todavía no ha aceptado canalizar este caso.", 400)
+        registrar_estado(db, folio, estado, autor=g.usuario, visto=0)
+        db.commit()
+    return jsonify(ok=True, folio=folio, estado=estado, estado_nombre=NOMBRE_ESTADO[estado])
 
 
 # ---------------------------------------------------------------------------

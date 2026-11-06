@@ -20,7 +20,7 @@ export type OpcionesDetecte = {
     texto: string;
     preguntas: [string, string][];
   }[];
-  cuestionario: { codigo: string; texto: string; apoyo?: string }[];
+  cuestionario: { codigo: string; texto: string; apoyo?: string; apoyo_otra?: string }[];
 };
 
 export type DatosDeteccion = {
@@ -83,6 +83,27 @@ export type DatosCanalice = {
   canalizacion: Canalizacion | null;
 };
 
+export type Caso = {
+  folio: number;
+  fecha: string;
+  lugar: string;
+  sobre: string;
+  nivel: number;
+  nivel_nombre: string;
+  institucion: string | null;
+  estado: string;
+  estado_nombre: string;
+  linea: { clave: string; nombre: string; hecho: boolean; actual: boolean; omitido: boolean; fecha: string | null }[];
+};
+
+export type CasoPersonal = Caso & {
+  usuario: string;
+  colonia: string;
+  bitacora: { estado: string; autor: string; fecha: string }[];
+};
+
+export type Aviso = { id: number; folio: number; estado: string; fecha: string };
+
 const FOLIO_VALIDO = /^\d+$/;
 
 async function pedir<T extends object = object>(ruta: string, cuerpo?: object): Promise<Resultado & Partial<T>> {
@@ -131,10 +152,10 @@ export async function registrarse(usuario: string, password: string, confirmar: 
 
 // Pregunta a Flask de quién es el token guardado.
 // sesionInvalida indica que no hay sesión; si solo falló la conexión, el token se conserva.
-export async function obtenerUsuario(): Promise<{ usuario?: string; error?: string; sesionInvalida?: boolean }> {
+export async function obtenerUsuario(): Promise<{ usuario?: string; rol?: string; error?: string; sesionInvalida?: boolean }> {
   if (!(await leerToken())) return { sesionInvalida: true };
-  const respuesta = await pedir<{ usuario: string }>('/api/yo');
-  if (respuesta.ok) return { usuario: respuesta.usuario };
+  const respuesta = await pedir<{ usuario: string; rol: string }>('/api/yo');
+  if (respuesta.ok) return { usuario: respuesta.usuario, rol: respuesta.rol };
   if (respuesta.error === SIN_CONEXION) return { error: SIN_CONEXION };
   await borrarToken();
   return { sesionInvalida: true };
@@ -142,6 +163,26 @@ export async function obtenerUsuario(): Promise<{ usuario?: string; error?: stri
 
 export function cerrarSesion(): Promise<void> {
   return borrarToken();
+}
+
+export function obtenerSeguimiento() {
+  return pedir<{ casos: Caso[] }>('/api/seguimiento');
+}
+
+export function obtenerAvisos() {
+  return pedir<{ avisos: Aviso[] }>('/api/avisos');
+}
+
+export function marcarAvisoVisto(id: number) {
+  return pedir(`/api/avisos/${id}/visto`, {});
+}
+
+export function obtenerCasosPersonal() {
+  return pedir<{ estados: { clave: string; nombre: string }[]; casos: CasoPersonal[] }>('/api/personal/casos');
+}
+
+export function cambiarEstadoCaso(folio: number, estado: string) {
+  return pedir<{ estado_nombre: string }>(`/api/personal/casos/${folio}/estado`, { estado });
 }
 
 export function obtenerOpciones() {

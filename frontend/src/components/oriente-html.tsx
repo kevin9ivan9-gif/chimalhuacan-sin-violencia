@@ -4,19 +4,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 
 import type { Orientacion, Resultado } from '@/lib/api';
-import MarcoProceso from './marco-proceso';
+import MarcoProceso, { type PropsMarco } from './marco-proceso';
 
-type Props = {
-  usuario: string;
+type Props = PropsMarco & {
   folio: string;
-  llamar: (numero: string) => Promise<void>;
-  salir: () => Promise<void>;
   cargarOrientacion: (folio: string) => Promise<Resultado & Partial<Orientacion>>;
   dom?: import('expo/dom').DOMProps;
 };
 
-export default function OrienteHTML({ usuario, folio, llamar, salir, cargarOrientacion }: Props) {
+export default function OrienteHTML({ folio, cargarOrientacion, ...marco }: Props) {
   const router = useRouter();
+  const { llamar } = marco;
   const [orientacion, setOrientacion] = useState<Orientacion | null>(null);
   const [error, setError] = useState('');
 
@@ -36,7 +34,7 @@ export default function OrienteHTML({ usuario, folio, llamar, salir, cargarOrien
   }, [cargar, folio, router]);
 
   return (
-    <MarcoProceso usuario={usuario} paso={3} llamar={llamar} salir={salir}>
+    <MarcoProceso {...marco} paso={3}>
       <style>{CSS}</style>
 
       <button type="button" className="regresar" onClick={() => router.replace(`/evalua?folio=${folio}`)}>
