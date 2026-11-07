@@ -65,7 +65,7 @@ CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 # Token firmado: cualquiera puede leerlo, pero nadie puede alterarlo sin SECRET_KEY.
 serializador = URLSafeTimedSerializer(SECRET_KEY, salt="token-api")
-TOKEN_DURACION = 7 * 24 * 60 * 60  # 7 días, en segundos
+TOKEN_DURACION = 8 * 60 * 60  # 8 horas, en segundos: después hay que iniciar sesión de nuevo
 
 # ---------------------------------------------------------------------------
 # Contenido del paso 1 (Detecte). Para cambiar preguntas, edita aquí.
