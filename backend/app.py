@@ -16,6 +16,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/avisos/<id>/visto marca un aviso propio como leído
     GET  /api/personal/casos    todos los casos con su bitácora (solo personal)
     POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
+    GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
 
 Rutas HTML viejas (siguen aquí mientras se termina el frontend):
     /login, /iniciar-sesion, /registro, /detecte, /evalua/<id>, /logout
@@ -284,6 +285,54 @@ def asegurar_evaluaciones(db):
                           WHERE NOT EXISTS (SELECT 1 FROM evaluaciones e WHERE e.deteccion_id = d.id)""").fetchall()
     for fila in filas:
         guardar_evaluacion(db, fila["id"])
+
+
+# ---------------------------------------------------------------------------
+# Paso 6 (Genere indicadores): cifras agregadas con protección de privacidad
+# ---------------------------------------------------------------------------
+MINIMO_VISIBLE = 5
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def proteger(grupo):
+    """Recibe [(etiqueta, cantidad), ...] y oculta cifras para que nadie pueda ser identificado.
+
+    Regla 1: toda cantidad de 1 a 4 se muestra como "menos de 5".
+    Regla 2: si en el grupo solo una quedó oculta, se oculta también la siguiente más pequeña
+             (de preferencia una que no sea 0), para que no se pueda despejar restando del total.
+    Un 0 se muestra tal cual, salvo que la regla 2 lo oculte.
+    """
+    filas = [{"etiqueta": etiqueta, "cantidad": cantidad, "oculto": None} for etiqueta, cantidad in grupo]
+    for fila in filas:
+        if 0 < fila["cantidad"] < MINIMO_VISIBLE:
+            fila["oculto"] = "menos de 5"
+    if sum(1 for f in filas if f["oculto"]) == 1:
+        visibles = [f for f in filas if not f["oculto"]]
+        candidatos = [f for f in visibles if f["cantidad"] > 0] or visibles
+        if candidatos:
+            min(candidatos, key=lambda f: f["cantidad"])["oculto"] = "oculto por privacidad"
+    return [{"etiqueta": f["etiqueta"], "valor": None if f["oculto"] else f["cantidad"],
+             "texto": f["oculto"] or str(f["cantidad"])} for f in filas]
+
+
+def mes_local(fecha_utc):
+    """Devuelve (año, mes) en la hora de la computadora."""
+    fecha = datetime.strptime(fecha_utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).astimezone()
+    return fecha.year, fecha.month
+
+
+def conteo_por_mes(fechas):
+    """Cuenta casos por mes, incluyendo con 0 los meses sin casos entre el primero y el último."""
+    meses = [mes_local(f) for f in fechas]
+    if not meses:
+        return []
+    anio, mes = min(meses)
+    ultimo = max(meses)
+    resultado = []
+    while (anio, mes) <= ultimo:
+        resultado.append((f"{MESES[mes - 1]} {anio}", meses.count((anio, mes))))
+        anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
+    return resultado
 
 
 # ---------------------------------------------------------------------------
@@ -750,6 +799,30 @@ def api_personal_casos():
                                     "fecha": fecha_local(r["fecha"])}
                                    for r in renglones]})
     return jsonify(ok=True, estados=ESTADOS, casos=casos)
+
+
+@app.route("/api/indicadores")
+@token_requerido
+@personal_requerido
+def api_indicadores():
+    """Tablero para el personal: solo cifras agregadas, sin nombres ni usuarios."""
+    with closing(conectar()) as db:
+        asegurar_evaluaciones(db)
+        db.commit()
+        casos = db.execute("""SELECT d.colonia_id, d.lugar, d.fecha, e.nivel
+                              FROM detecciones d JOIN evaluaciones e ON e.deteccion_id = d.id""").fetchall()
+        colonias = db.execute("SELECT id, nombre FROM colonias ORDER BY id").fetchall()
+    total = len(casos)
+    return jsonify(
+        ok=True,
+        minimo=MINIMO_VISIBLE,
+        total={"valor": total if total >= MINIMO_VISIBLE else None,
+               "texto": str(total) if total >= MINIMO_VISIBLE else "menos de 5"},
+        colonias=proteger([(c["nombre"], sum(1 for x in casos if x["colonia_id"] == c["id"])) for c in colonias]),
+        niveles=proteger([(NIVELES[n]["nombre"], sum(1 for x in casos if x["nivel"] == n)) for n in NIVELES]),
+        lugares=proteger([(lugar, sum(1 for x in casos if x["lugar"] == lugar)) for lugar in LUGARES]),
+        meses=proteger(conteo_por_mes([x["fecha"] for x in casos])),
+    )
 
 
 @app.route("/api/personal/casos/<int:folio>/estado", methods=["POST"])

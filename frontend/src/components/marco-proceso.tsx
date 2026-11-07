@@ -66,6 +66,9 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
             {rol === 'personal' && (
               <button type="button" onClick={() => router.replace('/personal')}>Panel de personal</button>
             )}
+            {rol === 'personal' && (
+              <button type="button" onClick={() => router.replace('/indicadores')}>Indicadores</button>
+            )}
             <button type="button" onClick={() => router.replace('/cuenta')}>Cambiar contraseña</button>
             <span className="nombre">{usuario}</span>
             <button type="button" onClick={cerrarSesion}>Salir</button>

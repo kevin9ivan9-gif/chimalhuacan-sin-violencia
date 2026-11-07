@@ -102,7 +102,19 @@ export type CasoPersonal = Caso & {
   bitacora: { estado: string; autor: string; fecha: string }[];
 };
 
-export type Aviso = { id: number; folio: number; estado: string; fecha: string };
+// valor es null cuando la cifra se oculta por privacidad; texto siempre trae lo que se muestra.
+export type Cifra = { etiqueta: string; valor: number | null; texto: string };
+
+export type Indicadores = {
+  minimo: number;
+  total: { valor: number | null; texto: string };
+  colonias: Cifra[];
+  niveles: Cifra[];
+  lugares: Cifra[];
+  meses: Cifra[];
+};
+
+export type Aviso ={ id: number; folio: number; estado: string; fecha: string };
 
 const FOLIO_VALIDO = /^\d+$/;
 
@@ -188,6 +200,10 @@ export function obtenerCasosPersonal() {
 
 export function cambiarEstadoCaso(folio: number, estado: string) {
   return pedir<{ estado_nombre: string }>(`/api/personal/casos/${folio}/estado`, { estado });
+}
+
+export function obtenerIndicadores() {
+  return pedir<Indicadores>('/api/indicadores');
 }
 
 export function obtenerOpciones() {
