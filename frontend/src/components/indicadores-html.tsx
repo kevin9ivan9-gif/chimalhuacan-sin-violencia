@@ -94,10 +94,11 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
           </div>
         </div>
       )}
-      {!datos && error === '' && <p className="lead">Cargando indicadores...</p>}
+      {!datos && error === '' && <p className="cargando" role="status">Cargando indicadores...</p>}
 
       {datos && error === '' && (
         <div className="contenido">
+          <p className="etiqueta-seccion">Casos registrados en esta página</p>
           <section className="card total">
             <span className="total-numero">{datos.total.texto}</span>
             <span className="total-texto">casos registrados en total</span>
@@ -189,58 +190,60 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
 // Escala revisada con el validador de colores: en cada modo el paso más tenue se distingue del fondo,
 // y cada paso tiene un color de texto con contraste suficiente.
 const CSS = `
+/* Escala del mapa de calor, revisada con el validador de colores para cada modo */
 :root{--calor1:#86b6ef;--calor2:#3987e5;--calor3:#1c5cab;--calor4:#0d366b;
---tinta1:#1F2A37;--tinta2:#141A22;--tinta3:#FFFFFF;--tinta4:#FFFFFF}
+--tinta1:#172231;--tinta2:#0E141C;--tinta3:#FFFFFF;--tinta4:#FFFFFF}
 @media (prefers-color-scheme:dark){:root{--calor1:#256abf;--calor2:#3987e5;--calor3:#6da7ec;--calor4:#9ec5f4;
---tinta1:#FFFFFF;--tinta2:#141A22;--tinta3:#141A22;--tinta4:#141A22}}
+--tinta1:#FFFFFF;--tinta2:#0E141C;--tinta3:#0E141C;--tinta4:#0E141C}}
 .calor-1{background:var(--calor1);color:var(--tinta1)}
 .calor-2{background:var(--calor2);color:var(--tinta2)}
 .calor-3{background:var(--calor3);color:var(--tinta3)}
 .calor-4{background:var(--calor4);color:var(--tinta4)}
-.aviso-escolar{background:var(--helpbg);border-left:4px solid var(--help);border-radius:0 6px 6px 0;padding:10px 14px;margin:12px 0 16px;font-size:.92rem}
-.contenido{display:grid;gap:20px;padding:4px 0 48px;min-width:0}
-.total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.total-numero{font:600 2.4rem/1 var(--serif)}
-.total-texto{color:var(--muted)}
-.nota,.vacio{margin:4px 0 14px;color:var(--muted);font-size:.9rem}
 
-.mosaicos{display:grid;gap:2px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.mosaico{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:96px;padding:12px;border-radius:4px}
+.total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.total-numero{font:600 2.6rem/1 var(--serif);color:var(--ink)}
+.total-texto{color:var(--muted)}
+.nota,.vacio{margin:4px 0 14px}
+.vacio{color:var(--muted)}
+
+.mosaicos{display:grid;gap:4px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.mosaico{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:96px;padding:12px;border-radius:var(--radius-sm)}
 .mosaico.cero,.mosaico.oculto{color:var(--ink)}
-.mosaico.cero{background:var(--bg);border:1px solid var(--line)}
-.mosaico.oculto,.muestra.oculto,.barra.sin-cifra{background:repeating-linear-gradient(45deg,var(--line) 0 6px,transparent 6px 12px);border:1px solid var(--line)}
+.mosaico.cero{background:var(--surface-2);border:1px solid var(--line)}
+.mosaico.oculto,.muestra.oculto,.barra.sin-cifra{background:repeating-linear-gradient(45deg,var(--line) 0 6px,transparent 6px 12px);border:1px solid var(--line-strong)}
 .mosaico-nombre{font-weight:600;font-size:.92rem;line-height:1.3}
-.mosaico-cifra{font:600 1.3rem var(--serif)}
+.mosaico-cifra{font:600 1.35rem var(--serif)}
 .mosaico.oculto .mosaico-cifra{font:600 .9rem var(--sans)}
-.leyenda{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.85rem;color:var(--muted)}
+.leyenda{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.85rem;color:var(--muted)}
 .leyenda li{display:flex;align-items:center;gap:6px}
 .muestra{display:inline-block;width:16px;height:16px;border-radius:3px}
-.muestra.cero{background:var(--bg);border:1px solid var(--line)}
+.muestra.cero{background:var(--surface-2);border:1px solid var(--line)}
 .escala{display:inline-flex;gap:2px}
 .escala span{width:16px;height:16px;border-radius:3px}
-
-.graficas{display:grid;gap:20px}
 .por-que{margin:0 0 14px;font-size:.88rem;color:var(--muted)}
 .por-que summary{cursor:pointer;color:var(--blue);font-weight:600}
 .por-que ul{margin:6px 0 0;padding-left:20px;overflow-wrap:anywhere}
-.contenido > *{min-width:0}
-.oficiales{border-top:4px solid var(--blue)}
-.etiqueta-seccion{margin:0 0 4px;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.tabla-desplazable{overflow-x:auto;margin:6px 0 12px}
-.tabla-oficial{width:100%;min-width:560px;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
-.tabla-oficial th,.tabla-oficial td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
-.tabla-oficial th[scope=row],.tabla-oficial thead th:first-child{text-align:left;font-weight:400}
-.tabla-oficial thead th{font-weight:600;color:var(--muted)}
-.fuente-oficial{margin:0;font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
-.fuente-oficial a{color:var(--blue)}
+
+.graficas{display:grid;gap:var(--space-5)}
 @media (min-width:860px){.graficas{grid-template-columns:1fr 1fr;align-items:start}}
 .grafica h2{margin-bottom:12px}
 .barras{width:100%;border-collapse:collapse;font-size:.9rem}
-.barras th{text-align:left;font-weight:400;padding:5px 10px 5px 0;width:40%;vertical-align:middle}
-.barras .pista{padding:5px 0;vertical-align:middle}
+.barras th{text-align:left;font-weight:400;padding:6px 10px 6px 0;width:40%;vertical-align:middle}
+.barras .pista{padding:6px 0;vertical-align:middle}
 .barra{display:block;height:14px;min-width:2px;background:var(--blue);border-radius:0 4px 4px 0}
 .barra.sin-cifra{width:100%;height:12px;border-radius:2px}
-.barras .cifra{text-align:right;padding:5px 0 5px 10px;white-space:nowrap;font-weight:600;width:1%}
+.barras .cifra{text-align:right;padding:6px 0 6px 10px;white-space:nowrap;font-weight:600;width:1%;font-variant-numeric:tabular-nums}
 .barras .nota-oculta{font-weight:400;color:var(--muted);font-size:.82rem}
 .barras tr:hover th,.barras tr:hover .cifra{color:var(--blue)}
+
+.oficiales{border-top:4px solid var(--blue)}
+.tabla-desplazable{overflow-x:auto;margin:8px 0 12px;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.tabla-oficial{width:100%;min-width:560px;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+.tabla-oficial th,.tabla-oficial td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+.tabla-oficial tbody tr:last-child th,.tabla-oficial tbody tr:last-child td{border-bottom:0}
+.tabla-oficial tbody tr:nth-child(even){background:var(--surface-2)}
+.tabla-oficial th[scope=row],.tabla-oficial thead th:first-child{text-align:left;font-weight:400}
+.tabla-oficial thead th{font-weight:600;color:var(--muted);background:var(--surface-2)}
+.fuente-oficial{margin:0;font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+.fuente-oficial a{color:var(--blue)}
 `;

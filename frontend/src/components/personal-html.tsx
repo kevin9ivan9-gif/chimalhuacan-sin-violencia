@@ -73,7 +73,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
           </div>
         </div>
       )}
-      {!casos && error === '' && <p className="lead">Cargando casos...</p>}
+      {!casos && error === '' && <p className="cargando" role="status">Cargando casos...</p>}
 
       {casos && error === '' && (
         <div className="contenido">
@@ -128,7 +128,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
                     {guardando === caso.folio ? 'Guardando...' : 'Guardar'}
                   </button>
                 </div>
-                {mensaje && <p className={mensaje.esError ? 'alert' : 'apoyo'} role="status">{mensaje.texto}</p>}
+                {mensaje && <p className={mensaje.esError ? 'alert' : 'alert ok'} role="status">{mensaje.texto}</p>}
 
                 <details>
                   <summary>Bitácora ({caso.bitacora.length})</summary>
@@ -150,20 +150,18 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
 }
 
 const CSS = `
-.aviso-escolar{background:var(--helpbg);border-left:4px solid var(--help);border-radius:0 6px 6px 0;padding:10px 14px;margin:12px 0 16px;font-size:.95rem}
-.contenido{display:grid;gap:20px;padding:4px 0 48px;min-width:0}
 .filtro,.cambio{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.filtro label,.cambio label{font-weight:600;font-size:.92rem}
-.filtro select,.cambio select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 12px}
+.filtro select,.cambio select{width:auto;min-width:200px}
+.filtro{padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-1)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.estado-actual{background:var(--blue);color:var(--surface);border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:600}
-.detalles{display:grid;gap:10px 16px;margin:12px 0 16px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.detalles dt{font-size:.82rem;color:var(--muted)}
-.detalles dd{margin:0;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
-.pagina .cambio .btn{padding:9px 18px}
-.card .alert,.card .apoyo{margin:12px 0 0;font-size:.93rem}
-details{margin-top:14px}
+.estado-actual{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue);border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:600}
+.detalles{display:grid;gap:12px 20px;margin:14px 0 18px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.detalles dt{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.detalles dd{margin:2px 0 0;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+.cambio .btn{min-height:46px}
+.card .alert{margin:12px 0 0;font-size:.93rem}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:.92rem}
-.bitacora{margin:8px 0 0;padding-left:20px;font-size:.9rem}
-.bitacora li{margin:4px 0;overflow-wrap:anywhere}
+.bitacora{margin:10px 0 0;padding-left:20px;font-size:.9rem}
+.bitacora li{margin:6px 0;overflow-wrap:anywhere}
 `;
