@@ -106,7 +106,7 @@ export default function EvalueHTML({ folio, cargarEvaluacion, ...marco }: Props)
           </div>
         </div>
       )}
-      {!evaluacion && error === '' && <p className="lead">Calculando...</p>}
+      {!evaluacion && error === '' && <p className="cargando" role="status">Calculando...</p>}
 
       {evaluacion && error === '' && (
         <div className="contenido">
@@ -160,17 +160,14 @@ export default function EvalueHTML({ folio, cargarEvaluacion, ...marco }: Props)
 }
 
 const CSS = `
-.contenido{display:grid;gap:20px;padding:12px 0 48px}
-.inmediato{background:var(--helpbg);border-left:6px solid var(--n4);border-radius:0 8px 8px 0;padding:18px 20px}
-.inmediato h2{font:600 1.35rem/1.25 var(--serif);margin:0 0 6px}
-.inmediato p{margin:0 0 14px}
-.resultado{display:grid;gap:16px;align-items:center}
+.resultado{display:grid;gap:var(--space-4);align-items:center}
 @media (min-width:760px){.resultado{grid-template-columns:minmax(0,380px) 1fr}}
 .velocimetro{display:block;width:100%;max-width:380px;margin:0 auto}
+.resultado h2{font-size:1.5rem;margin:4px 0 6px}
 .resultado p{margin:6px 0 0}
-.folio{color:var(--muted);font-size:.9rem}
-.resultado .nota{color:var(--muted);font-size:.92rem;margin-top:10px}
+.folio{margin:0;color:var(--muted);font-size:.85rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.resultado .nota{margin-top:12px}
 .motivos{margin:8px 0 0;padding-left:20px}
-.motivos li{margin:4px 0}
-.aviso-orientacion{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.motivos li{margin:6px 0}
+.aviso-orientacion{margin:0;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:var(--radius-sm);background:var(--surface)}
 `;

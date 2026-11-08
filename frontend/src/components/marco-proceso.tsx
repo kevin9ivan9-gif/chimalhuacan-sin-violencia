@@ -1,9 +1,11 @@
-// Barra superior, aviso de 911 y 089 y barra de pasos de las 6 pantallas del proceso.
-// No lleva 'use dom' porque se usa DENTRO de los DOM components, no desde una ruta.
-import { useEffect, useState, type ReactNode } from 'react';
+// Barra superior, aviso de 911 y 089, avisos del caso, barra de pasos y pie de página
+// de las pantallas del proceso. No lleva 'use dom' porque se usa DENTRO de los DOM components.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 
 import type { Aviso, Resultado } from '@/lib/api';
+import EstiloBase from './estilo-base';
+import Logo from './logo';
 
 const PASOS = ['Detecte', 'Evalúe', 'Oriente', 'Canalice', 'Dé seguimiento', 'Indicadores'];
 const REVISAR_AVISOS_CADA = 30000; // 30 segundos
@@ -26,6 +28,7 @@ type Props = PropsMarco & {
 export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargarAvisos, marcarAviso, children }: Props) {
   const router = useRouter();
   const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const pasoActual = useRef<HTMLLIElement>(null);
 
   // Avisos dentro de la página: se revisan al abrir la pantalla y cada 30 segundos.
   useEffect(() => {
@@ -37,6 +40,11 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
     const temporizador = setInterval(revisar, REVISAR_AVISOS_CADA);
     return () => clearInterval(temporizador);
   }, [cargarAvisos]);
+
+  // En celular la barra de pasos se desplaza de lado: muestra el paso actual.
+  useEffect(() => {
+    pasoActual.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [paso]);
 
   const cerrarAviso = async (id: number) => {
     await marcarAviso(id);
@@ -55,12 +63,13 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
 
   return (
     <div className="pagina">
+      <EstiloBase />
       <style>{CSS}</style>
 
       <header className="top">
-        <div className="wrap">
-          <span className="brand">Chimalhuacán sin violencia</span>
-          <span className="quien">
+        <div className="wrap top-fila">
+          <Logo />
+          <nav className="menu" aria-label="Menú principal">
             <button type="button" onClick={() => router.replace('/detecte')}>Nuevo caso</button>
             <button type="button" onClick={() => router.replace('/seguimiento')}>Mis casos</button>
             {rol === 'personal' && (
@@ -70,9 +79,9 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
               <button type="button" onClick={() => router.replace('/indicadores')}>Indicadores</button>
             )}
             <button type="button" onClick={() => router.replace('/cuenta')}>Cambiar contraseña</button>
-            <span className="nombre">{usuario}</span>
-            <button type="button" onClick={cerrarSesion}>Salir</button>
-          </span>
+            <span className="nombre" title="Sesión iniciada">{usuario}</span>
+            <button type="button" className="salir" onClick={cerrarSesion}>Salir</button>
+          </nav>
         </div>
       </header>
 
@@ -89,7 +98,7 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
         <div className="avisos" role="status">
           <div className="wrap">
             {avisos.map((aviso) => (
-              <p className="aviso-caso" key={aviso.id}>
+              <p className="aviso-caso aparece" key={aviso.id}>
                 <span>Tu caso con folio {aviso.folio} cambió a <strong>{aviso.estado}</strong>.</span>
                 <button type="button" onClick={() => verAviso(aviso)}>Ver</button>
                 <button type="button" onClick={() => cerrarAviso(aviso.id)}>Entendido</button>
@@ -99,61 +108,62 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
         </div>
       )}
 
-      <main className="wrap">
+      <main className="wrap principal">
         <ol className="pasos" aria-label="Pasos del proceso">
-          {PASOS.map((nombre, i) => (
-            <li key={nombre} className={i + 1 === paso ? 'on' : undefined} aria-current={i + 1 === paso ? 'step' : undefined}>
-              {nombre}
-            </li>
-          ))}
+          {PASOS.map((nombre, i) => {
+            const numero = i + 1;
+            const estado = numero === paso ? 'on' : paso && numero < paso ? 'hecho' : undefined;
+            return (
+              <li key={nombre} ref={numero === paso ? pasoActual : undefined} className={estado} aria-current={numero === paso ? 'step' : undefined}>
+                <span className="numero" aria-hidden="true">{numero}</span>
+                <span className="nombre-paso">{nombre}</span>
+              </li>
+            );
+          })}
         </ol>
-        {children}
+        <div className="aparece">{children}</div>
       </main>
+
+      <footer className="pie-pagina">
+        <div className="wrap">
+          Proyecto escolar de demostración. Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.
+        </div>
+      </footer>
     </div>
   );
 }
 
 const CSS = `
-:root{--bg:#F4F6F8;--surface:#FFFFFF;--ink:#1F2A37;--muted:#566272;--line:#D5DBE2;--blue:#2C4A6E;--help:#B7791F;--helpbg:#FFF6E5;--err:#A12B2B;--errbg:#FBEAEA;--hero:#1E3550;--hero-ink:#F4F6F8;
---n1:#3C7A57;--n2:#B7791F;--n3:#C2542D;--n4:#A12B2B;
---serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#141A22;--surface:#1D2630;--ink:#E7ECF2;--muted:#9AA7B6;--line:#33404E;--blue:#8DB0DA;--help:#E3A94B;--helpbg:#2A2214;--err:#F08A8A;--errbg:#34191B;--hero:#0E1621;--n1:#6BBF8F;--n2:#E3A94B;--n3:#EE8F69;--n4:#F08A8A}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 var(--sans)}
-:focus-visible{outline:3px solid var(--help);outline-offset:2px}
-
-.pagina{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink)}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.pagina{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 16px}
+@media (min-width:720px){.wrap{padding:0 24px}}
 
 header.top{background:var(--hero);color:var(--hero-ink)}
-header.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;flex-wrap:wrap}
-.top .brand{font:600 1.15rem var(--serif);color:var(--hero-ink)}
-.quien{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:.9rem;padding:6px 0}
-.quien .nombre{opacity:.85}
-.quien button{background:none;border:0;padding:0;font:inherit;color:var(--hero-ink);text-decoration:underline;cursor:pointer}
-.avisos{background:var(--surface);border-bottom:1px solid var(--line)}
-.aviso-caso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0;padding:10px 0;font-size:.92rem;border-left:4px solid var(--blue);padding-left:12px}
-.aviso-caso span{flex:1;min-width:200px}
-.aviso-caso button{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--blue);text-decoration:underline;cursor:pointer}
-.sos{background:var(--helpbg);border-bottom:2px solid var(--help);font-size:.92rem}
-.sos .wrap{padding-top:8px;padding-bottom:8px}
-.sos .enlace{background:none;border:0;padding:0;font:inherit;color:var(--ink);font-weight:600;text-decoration:underline;cursor:pointer}
-.pasos{list-style:none;margin:0;padding:18px 0;display:flex;gap:6px;overflow-x:auto;counter-reset:p}
-.pasos li{counter-increment:p;flex:1;min-width:96px;font-size:.82rem;color:var(--muted);border-top:4px solid var(--line);padding-top:6px;white-space:nowrap}
-.pasos li::before{content:counter(p) ". "}
-.pasos li.on{color:var(--ink);font-weight:600;border-top-color:var(--blue)}
+.top-fila{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.menu{display:flex;align-items:center;gap:4px;overflow-x:auto;max-width:100%;scrollbar-width:thin}
+@media (max-width:719px){.menu{flex-basis:100%;margin:0 -8px;padding:2px 8px}}
+.menu button{flex:none;min-height:40px;background:none;border:0;border-radius:6px;padding:8px 10px;font:600 .9rem var(--sans);color:var(--hero-ink);cursor:pointer;white-space:nowrap;transition:background-color .15s ease}
+.menu button:hover{background:rgba(255,255,255,.1)}
+.menu .nombre{flex:none;font-size:.85rem;color:var(--hero-muted);padding:0 6px 0 10px;border-left:1px solid rgba(255,255,255,.25);margin-left:4px;white-space:nowrap}
+.menu .salir{text-decoration:underline;text-underline-offset:2px}
 
-h1{font:600 clamp(1.8rem,5vw,2.5rem)/1.15 var(--serif);margin:8px 0 8px}
-.lead{color:var(--muted);max-width:60ch;margin:0 0 8px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px}
-.card h2{font:600 1.35rem/1.25 var(--serif);margin:0 0 4px}
-.apoyo{background:var(--helpbg);border-left:4px solid var(--help);border-radius:0 6px 6px 0;padding:10px 14px;margin:10px 0 0;font-size:.93rem}
-.pagina .alert{background:var(--errbg);color:var(--err);border-left:4px solid var(--err);border-radius:0 6px 6px 0;padding:10px 14px;margin:0 0 4px;font-size:1rem}
-.pagina .btn{display:inline-block;width:auto;background:var(--blue);color:var(--surface);border:0;border-radius:6px;padding:13px 24px;font:600 1rem var(--sans);cursor:pointer;box-shadow:none;text-align:center}
-.pagina .btn:hover{filter:brightness(1.1)}
-.pagina .btn:disabled{opacity:.7;cursor:default}
-.pagina .btn.sec{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
-.fin{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.fin span{color:var(--muted);font-size:.9rem}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.sos{background:var(--helpbg);border-bottom:2px solid var(--help);font-size:.95rem;color:var(--ink)}
+.sos .wrap{padding-top:10px;padding-bottom:10px}
+.sos .enlace{color:var(--ink)}
+
+.avisos{background:var(--surface);border-bottom:1px solid var(--line)}
+.aviso-caso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:10px 0;padding:8px 12px;font-size:.95rem;border-left:4px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.aviso-caso span{flex:1;min-width:200px}
+.aviso-caso button{min-height:36px;background:none;border:0;padding:4px 6px;font:600 .92rem var(--sans);color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+
+.principal{flex:1}
+.pasos{list-style:none;margin:0 0 8px;padding:20px 0 12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
+.pasos li{flex:1 0 118px;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);color:var(--muted);font-size:.85rem;white-space:nowrap;border:1px solid transparent}
+.pasos .numero{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line-strong);font-weight:600;font-size:.8rem;background:var(--surface)}
+.pasos li.hecho .numero{border-color:var(--blue);color:var(--blue)}
+.pasos li.on{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow-1);color:var(--ink);font-weight:600}
+.pasos li.on .numero{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+
+.pie-pagina{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.85rem}
+.pie-pagina .wrap{padding-top:14px;padding-bottom:14px}
 `;

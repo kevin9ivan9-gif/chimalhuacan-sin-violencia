@@ -117,7 +117,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
           </div>
         </div>
       )}
-      {!datos && error === '' && <p className="lead">Cargando información...</p>}
+      {!datos && error === '' && <p className="cargando" role="status">Cargando información...</p>}
 
       {datos && error === '' && (
         <div className="contenido">
@@ -161,7 +161,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
               </section>
 
               <section className="card">
-                <fieldset>
+                <fieldset className="lista-instituciones">
                   <legend>Puedes aceptar la sugerencia o elegir otra institución</legend>
                   {datos.instituciones.map((institucion) => (
                     <label className="opcion" key={institucion.clave}>
@@ -209,7 +209,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
                 )}
 
                 <div className="fin acciones">
-                  <button className="btn" type="submit" disabled={enviando}>
+                  <button className="btn" type="submit" disabled={enviando} aria-busy={enviando}>
                     {enviando ? 'Guardando...' : 'Confirmar canalización'}
                   </button>
                   <button
@@ -233,35 +233,30 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
 }
 
 const CSS = `
-.regresar{background:none;border:0;padding:0;margin:0 0 8px;font-size:.92rem;color:var(--blue);cursor:pointer}
-.regresar:hover{text-decoration:underline}
-.aviso-escolar{background:var(--helpbg);border-left:4px solid var(--help);border-radius:0 6px 6px 0;padding:10px 14px;margin:8px 0 16px;font-size:.95rem}
-.contenido{display:grid;gap:20px;padding:4px 0 48px}
-.formulario{display:grid;gap:20px;min-width:0}
-.inmediato{background:var(--helpbg);border-left:6px solid var(--n4);border-radius:0 8px 8px 0;padding:18px 20px}
-.inmediato h2{font:600 1.35rem/1.25 var(--serif);margin:0 0 6px}
-.inmediato p{margin:0 0 14px}
+.formulario{display:grid;gap:var(--space-5);min-width:0}
 .motivo{margin:6px 0}
 .datos{margin:0;color:var(--muted);font-size:.92rem}
-fieldset{border:0;margin:0;padding:0;min-width:0}
-legend{padding:0;margin-bottom:8px;font-weight:600}
-.opcion{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;margin:4px 0;border-radius:6px;cursor:pointer;line-height:1.4}
-.opcion:hover{background:var(--bg)}
-.opcion input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--blue);flex:none}
-.opcion em{font-style:normal;color:var(--muted);font-size:.88rem}
-.opcion small{display:block;color:var(--muted);font-size:.88rem}
-.confirmar{padding-left:0}
-.contacto{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:6px}
-.contacto .oficial{margin:0 0 10px;font-weight:600}
-.contacto dl{display:grid;gap:14px;margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.contacto dt{font-size:.82rem;color:var(--muted)}
-.contacto dd{margin:0;font-weight:600;font-size:.92rem;overflow-wrap:anywhere}
-.contacto dd.pendiente{color:var(--muted);font-weight:600}
-.contacto dd.nota-dato,.contacto dd.fuente-dato{font-weight:400;font-size:.8rem;color:var(--muted);margin-top:3px}
+fieldset.lista-instituciones{border:0;margin:0;padding:0;min-width:0}
+fieldset.lista-instituciones legend{padding:0;margin-bottom:10px;font-weight:600}
+.opcion{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:6px 0;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;line-height:1.4;font-weight:400;transition:background-color .15s ease,border-color .15s ease}
+.opcion:hover{background:var(--surface-2)}
+.opcion:has(input:checked){background:var(--blue-soft);border-color:var(--blue)}
+.opcion input{width:20px;height:20px;margin:1px 0 0;flex:none}
+.opcion em{font-style:normal;color:var(--blue);font-size:.85rem;font-weight:600}
+.opcion small{display:block;color:var(--muted);font-size:.88rem;margin-top:2px}
+.confirmar{border-style:dashed;border-color:var(--line-strong)}
+.contacto{margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
+.contacto .oficial{margin:0 0 12px;font-weight:600}
+.contacto dl{display:grid;gap:16px;margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.contacto dt{font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.contacto dd{margin:2px 0 0;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
+.contacto dd.pendiente{color:var(--muted)}
+.contacto dd.nota-dato,.contacto dd.fuente-dato{font-weight:400;font-size:.8rem;color:var(--muted);margin-top:4px}
 .contacto a{color:var(--blue)}
-.acciones{margin-top:14px}
+.acciones{margin-top:16px}
 .card .alert{margin-top:12px}
+.hecho{border-left:4px solid var(--ok)}
 .hecho p{margin:8px 0}
 .fecha{color:var(--muted);font-size:.9rem}
-.hecho .fin{margin-top:14px}
+.hecho .fin{margin-top:16px}
 `;

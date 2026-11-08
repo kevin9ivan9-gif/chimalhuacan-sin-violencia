@@ -49,7 +49,7 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
           </div>
         </div>
       )}
-      {!casos && error === '' && <p className="lead">Cargando casos...</p>}
+      {!casos && error === '' && <p className="cargando" role="status">Cargando casos...</p>}
 
       {casos && error === '' && (
         <div className="contenido">
@@ -102,28 +102,27 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
 }
 
 const CSS = `
-.aviso-escolar{background:var(--helpbg);border-left:4px solid var(--help);border-radius:0 6px 6px 0;padding:10px 14px;margin:12px 0 16px;font-size:.95rem}
-.contenido{display:grid;gap:20px;padding:4px 0 48px}
-.destacado{border:2px solid var(--blue)}
+.destacado{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.estado-actual{background:var(--blue);color:var(--surface);border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:600}
-.datos{margin:6px 0 16px;color:var(--muted);font-size:.92rem}
+.estado-actual{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue);border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:600}
+.datos{margin:6px 0 18px;color:var(--muted);font-size:.92rem}
 .linea{list-style:none;margin:0;padding:0;display:grid;gap:0}
-.linea li{position:relative;padding:0 0 16px 26px;color:var(--muted)}
-.linea li::before{content:"";position:absolute;left:4px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--line)}
-.linea li::after{content:"";position:absolute;left:9px;top:21px;bottom:-5px;width:2px;background:var(--line)}
+.linea li{position:relative;padding:0 0 18px 28px;color:var(--muted)}
+.linea li::before{content:"";position:absolute;left:3px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--line-strong)}
+.linea li::after{content:"";position:absolute;left:9px;top:22px;bottom:-4px;width:2px;background:var(--line)}
 .linea li:last-child::after{display:none}
 .linea li.hecho{color:var(--ink)}
 .linea li.hecho::before{background:var(--blue);border-color:var(--blue)}
-.linea li.actual::before{box-shadow:0 0 0 3px var(--helpbg),0 0 0 5px var(--help)}
+.linea li.hecho:not(.actual)::after{background:var(--blue)}
+.linea li.actual::before{box-shadow:0 0 0 4px var(--blue-soft)}
 .linea strong{display:block;font-size:.95rem}
 .linea small{display:block;font-size:.82rem;color:var(--muted)}
 @media (min-width:760px){
   .linea{grid-template-columns:repeat(5,1fr)}
-  .linea li{padding:24px 10px 0 0}
+  .linea li{padding:28px 10px 0 0}
   .linea li::before{left:0;top:0}
-  .linea li::after{left:18px;right:2px;top:6px;bottom:auto;width:auto;height:2px}
+  .linea li::after{left:20px;right:4px;top:7px;bottom:auto;width:auto;height:2px}
 }
-.acciones{margin-top:12px;gap:8px 18px}
-.enlace-azul{background:none;border:0;padding:0;font:inherit;font-size:.92rem;color:var(--blue);font-weight:600;text-decoration:underline;cursor:pointer}
+.acciones{margin-top:14px;gap:8px 20px}
+.acciones .enlace-azul{font-size:.92rem}
 `;

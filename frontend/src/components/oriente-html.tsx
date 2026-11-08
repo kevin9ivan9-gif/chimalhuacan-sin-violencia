@@ -51,7 +51,7 @@ export default function OrienteHTML({ folio, cargarOrientacion, ...marco }: Prop
           </div>
         </div>
       )}
-      {!orientacion && error === '' && <p className="lead">Cargando orientación...</p>}
+      {!orientacion && error === '' && <p className="cargando" role="status">Cargando orientación...</p>}
 
       {orientacion && error === '' && (
         <div className="contenido">
@@ -120,21 +120,14 @@ export default function OrienteHTML({ folio, cargarOrientacion, ...marco }: Prop
 }
 
 const CSS = `
-.regresar{background:none;border:0;padding:0;margin:0 0 8px;font-size:.92rem;color:var(--blue);cursor:pointer}
-.regresar:hover{text-decoration:underline}
-.contenido{display:grid;gap:20px;padding:4px 0 48px}
-.mensaje{font-size:1.1rem;color:var(--ink);margin:0}
+.mensaje{font:400 1.15rem/1.55 var(--serif);color:var(--ink);margin:0;max-width:60ch}
 .datos{margin:0;color:var(--muted);font-size:.92rem}
-.inmediato{background:var(--helpbg);border-left:6px solid var(--n4);border-radius:0 8px 8px 0;padding:18px 20px}
-.inmediato h2{font:600 1.35rem/1.25 var(--serif);margin:0 0 6px}
-.inmediato p{margin:0 0 14px}
-.columnas{display:grid;gap:20px}
+.columnas{display:grid;gap:var(--space-5)}
 @media (min-width:760px){.columnas{grid-template-columns:1fr 1fr;align-items:start}}
-.card ul,.card ol{margin:10px 0 0;padding-left:20px}
-.card li{margin:8px 0}
-.recursos{display:grid;gap:16px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.recurso{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.columnas ul,.columnas ol{margin:10px 0 0;padding-left:20px}
+.columnas li{margin:10px 0;line-height:1.5}
+.recursos{display:grid;gap:var(--space-3);margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.recurso{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
 .recurso p{margin:0;color:var(--muted);font-size:.92rem;flex:1}
-.recurso .btn{padding:9px 14px;font-size:.92rem}
-.nota{margin:0;color:var(--muted);font-size:.92rem}
+.recurso .btn{min-height:40px;padding:8px 14px;font-size:.92rem}
 `;
