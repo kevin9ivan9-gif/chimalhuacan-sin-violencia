@@ -18,8 +18,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
     GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
 
-Rutas HTML viejas (siguen aquí mientras se termina el frontend):
-    /login, /iniciar-sesion, /registro, /detecte, /evalua/<id>, /logout
+GET / solo responde que la API está encendida: la página web es el frontend de Expo.
 
 Base de datos: MySQL / MariaDB de XAMPP (ver base_de_datos.sql y conexion_bd.py).
 Los datos de conexión van en backend/.env (ver backend/.env.example).
@@ -38,7 +37,7 @@ import hmac
 
 from dotenv import load_dotenv
 from pymysql.err import IntegrityError
-from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.exceptions import HTTPException
@@ -57,8 +56,7 @@ if not SECRET_KEY:
     raise RuntimeError("Falta SECRET_KEY. Crea backend/.env usando backend/.env.example como guía.")
 CONFIG_BD = leer_configuracion()
 
-app = Flask(__name__, template_folder=os.path.join(BASE, "templates"))
-app.secret_key = SECRET_KEY
+app = Flask(__name__)
 # Conserva el orden original de los datos (por ejemplo, "yo" antes que "otra") y los acentos.
 app.json.sort_keys = False
 app.json.ensure_ascii = False
@@ -191,7 +189,7 @@ def guardar_evaluacion(db, deteccion_id):
 
 def cargar_caso(db, folio, usuario):
     """Devuelve los datos de un folio de ese usuario, o None si no existe o es de otra persona.
-    Los folios guardados antes de existir Evalúe, o desde las rutas HTML viejas, se evalúan aquí."""
+    Los folios guardados antes de existir Evalúe se evalúan aquí."""
     deteccion = db.execute("SELECT * FROM detecciones WHERE id = %s AND usuario = %s", (folio, usuario)).fetchone()
     if not deteccion:
         return None
@@ -231,7 +229,7 @@ def registrar_estado(db, deteccion_id, estado, autor=AUTOR_SISTEMA, visto=1):
 
 def asegurar_bitacora(db):
     """Agrega la historia de los casos que no la tienen: los anteriores a esta tabla
-    o los guardados desde las rutas HTML viejas. Se puede ejecutar varias veces. No hace commit."""
+    (los guardados antes de la Parte 5). Se puede ejecutar varias veces. No hace commit."""
     db.execute("""
         INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto, fecha)
         SELECT d.id, 'recibido', %s, 1, d.fecha FROM detecciones d
@@ -284,7 +282,7 @@ CONSULTA_CASOS = """
 
 
 def asegurar_evaluaciones(db):
-    """Evalúa los casos sin evaluación (por ejemplo, los guardados desde las rutas HTML viejas)."""
+    """Evalúa los casos sin evaluación (por ejemplo, los guardados antes de existir Evalúe)."""
     filas = db.execute("""SELECT d.id FROM detecciones d
                           WHERE NOT EXISTS (SELECT 1 FROM evaluaciones e WHERE e.deteccion_id = d.id)""").fetchall()
     for fila in filas:
@@ -389,30 +387,6 @@ def verificar_estructura_bd():
         asegurar_evaluaciones(db)
         asegurar_bitacora(db)
         db.commit()
-
-
-PLANTILLAS = ["login.html", "iniciar_sesion.html", "registro.html", "detecte.html"]
-
-
-def verificar_plantillas():
-    """Avisa en la terminal si falta algún HTML y dónde lo está buscando Flask."""
-    carpeta = os.path.join(BASE, "templates")
-    print("Carpeta de plantillas:", carpeta)
-    faltan = [p for p in PLANTILLAS if not os.path.isfile(os.path.join(carpeta, p))]
-    if faltan:
-        print(">>> FALTAN estos archivos en esa carpeta:", ", ".join(faltan))
-        print(">>> Lo que sí hay ahí:", os.listdir(carpeta) if os.path.isdir(carpeta) else "(la carpeta no existe)")
-    else:
-        print("Plantillas OK")
-
-
-def login_requerido(vista):
-    @wraps(vista)
-    def envoltura(*args, **kwargs):
-        if "usuario" not in session:
-            return redirect(url_for("login"))
-        return vista(*args, **kwargs)
-    return envoltura
 
 
 # ---------------------------------------------------------------------------
@@ -804,123 +778,14 @@ def api_personal_cambiar_estado(folio):
     return jsonify(ok=True, folio=folio, estado=estado, estado_nombre=NOMBRE_ESTADO[estado])
 
 
-# ---------------------------------------------------------------------------
-# Rutas HTML viejas (usan cookies; la app de Expo no las necesita)
-# ---------------------------------------------------------------------------
 @app.route("/")
 def raiz():
-    return redirect(url_for("login"))
-
-
-@app.route("/login")
-def login():
-    """Portada: tiene el botón que lleva a Iniciar sesión."""
-    if "usuario" in session:
-        return redirect(url_for("detecte"))
-    return render_template("login.html")
-
-
-@app.route("/iniciar-sesion", methods=["GET", "POST"])
-def iniciar_sesion():
-    """Ventana con el formulario de usuario y contraseña."""
-    usuario = ""
-    if request.method == "POST":
-        usuario = request.form.get("usuario", "").strip()
-        password = request.form.get("password", "")
-        with closing(conectar()) as db:
-            fila = db.execute("SELECT * FROM usuarios WHERE usuario = %s", (usuario,)).fetchone()
-        if fila and check_password_hash(fila["password_hash"], password):
-            session.clear()
-            session["usuario"] = fila["usuario"]
-            return redirect(url_for("detecte"))
-        flash("Usuario o contraseña incorrectos.")
-    return render_template("iniciar_sesion.html", usuario=usuario)
-
-
-@app.route("/registro", methods=["GET", "POST"])
-def registro():
-    """Ventana para crear una cuenta nueva (usuario y contraseña)."""
-    if "usuario" in session:
-        return redirect(url_for("detecte"))
-    usuario = ""
-    if request.method == "POST":
-        usuario = request.form.get("usuario", "").strip()
-        password = request.form.get("password", "")
-        confirmar = request.form.get("confirmar", "")
-        if not USUARIO_RE.match(usuario):
-            flash("El usuario debe tener de 3 a 40 caracteres: letras, números, punto, guion o guion bajo.")
-        elif len(password) < 8:
-            flash("La contraseña debe tener al menos 8 caracteres.")
-        elif password != confirmar:
-            flash("Las contraseñas no coinciden.")
-        else:
-            with closing(conectar()) as db:
-                existe = db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(%s)", (usuario,)).fetchone()
-                if existe:
-                    flash("Ese nombre de usuario ya está en uso. Elige otro.")
-                else:
-                    db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (%s, %s)",
-                               (usuario, generate_password_hash(password)))
-                    db.commit()
-                    session.clear()
-                    session["usuario"] = usuario
-                    return redirect(url_for("detecte"))
-    return render_template("registro.html", usuario=usuario)
-
-
-@app.route("/detecte", methods=["GET", "POST"])
-@login_requerido
-def detecte():
-    with closing(conectar()) as db:
-        colonias = db.execute("SELECT id, nombre FROM colonias ORDER BY id").fetchall()
-        if request.method == "POST":
-            f = request.form
-            colonia_ok = db.execute("SELECT 1 FROM colonias WHERE id = %s", (f.get("colonia"),)).fetchone()
-            if f.get("rol") not in ROLES or f.get("lugar") not in LUGARES \
-                    or f.get("sobre") not in SOBRE or not colonia_ok:
-                flash("Completa los datos de la parte 1 para continuar.")
-            else:
-                cur = db.execute(
-                    "INSERT INTO detecciones (usuario, rol, lugar, sobre, colonia_id) VALUES (%s, %s, %s, %s, %s)",
-                    (session["usuario"], f["rol"], f["lugar"], f["sobre"], f["colonia"]))
-                did = cur.lastrowid
-                filas = [(did, c, 1) for c in f.getlist("v") if c in CODIGOS_V]
-                for p in CUESTIONARIO:
-                    resp = f.get(p["codigo"])
-                    if resp in ("si", "no"):
-                        filas.append((did, p["codigo"], 1 if resp == "si" else 0))
-                db.executemany(
-                    "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (%s, %s, %s)", filas)
-                db.commit()
-                return redirect(url_for("evalua", deteccion_id=did))
-    return render_template("detecte.html", roles=ROLES, lugares=LUGARES, sobre=SOBRE,
-                           colonias=colonias, violentometro=VIOLENTOMETRO, cuestionario=CUESTIONARIO)
-
-
-@app.route("/evalua/<int:deteccion_id>")
-@login_requerido
-def evalua(deteccion_id):
-    with closing(conectar()) as db:
-        d = db.execute("SELECT id FROM detecciones WHERE id = %s AND usuario = %s",
-                       (deteccion_id, session["usuario"])).fetchone()
-    if not d:
-        return redirect(url_for("detecte"))
-    # Aquí irá la ventana 3 (Evalúe: calcula el nivel de riesgo).
-    return (f"Respuestas guardadas (folio {d['id']}). Aquí irá el paso 2: Evalúe. "
-            f"<a href='{url_for('detecte')}'>Volver</a> · <a href='{url_for('logout')}'>Salir</a>")
-
-
-@app.route("/logout")
-def logout():
-    session.clear()
-    return redirect(url_for("login"))
+    """Sirve para comprobar que Flask está encendido. La página está en el frontend de Expo."""
+    return jsonify(ok=True, mensaje="API de Chimalhuacán sin violencia. La página está en el frontend de Expo.")
 
 
 if __name__ == '__main__':
     verificar_estructura_bd()
-    # Con el recargador activo Flask arranca dos veces; así el aviso solo sale una vez.
-    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":
-        verificar_plantillas()
     # host="0.0.0.0" deja que el celular entre por la IP de la computadora en el WiFi.
     # debug queda apagado porque su consola permitiría ejecutar código a otros en esa red;
     # use_reloader reinicia Flask solo cuando guardas cambios.
