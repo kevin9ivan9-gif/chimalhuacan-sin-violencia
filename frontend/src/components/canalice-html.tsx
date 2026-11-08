@@ -3,8 +3,29 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'expo-router';
 
-import type { Canalizacion, DatosCanalice, Institucion, Resultado } from '@/lib/api';
+import type { Canalizacion, DatoConFuente, DatosCanalice, Institucion, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+
+const POR_VERIFICAR = 'POR VERIFICAR';
+
+// Muestra un dato de contacto con su fuente oficial, o que falta verificarlo.
+function Dato({ titulo, dato }: { titulo: string; dato: DatoConFuente }) {
+  const pendiente = dato.valor === POR_VERIFICAR;
+  return (
+    <div>
+      <dt>{titulo}</dt>
+      <dd className={pendiente ? 'pendiente' : undefined}>{dato.valor}</dd>
+      {dato.nota && <dd className="nota-dato">{dato.nota}</dd>}
+      {dato.url && (
+        <dd className="fuente-dato">
+          Fuente:{' '}
+          <a href={dato.url} target="_blank" rel="noopener noreferrer">{dato.fuente}</a>
+          , consultada el {dato.consultado}.
+        </dd>
+      )}
+    </div>
+  );
+}
 
 type Props = PropsMarco & {
   folio: string;
@@ -13,13 +34,19 @@ type Props = PropsMarco & {
   dom?: import('expo/dom').DOMProps;
 };
 
-function DatosDeContacto({ institucion }: { institucion: Institucion }) {
+function DatosDeContacto({ institucion, general }: { institucion: Institucion; general?: DatoConFuente }) {
   return (
-    <dl className="contacto">
-      <div><dt>Teléfono</dt><dd>{institucion.telefono}</dd></div>
-      <div><dt>Dirección</dt><dd>{institucion.direccion}</dd></div>
-      <div><dt>Horario</dt><dd>{institucion.horario}</dd></div>
-    </dl>
+    <div className="contacto">
+      {institucion.nombre_oficial && <p className="oficial">{institucion.nombre_oficial}</p>}
+      <dl>
+        <Dato titulo="Teléfono" dato={institucion.telefono} />
+        <Dato titulo="Dirección" dato={institucion.direccion} />
+        <Dato titulo="Horario" dato={institucion.horario} />
+        {general && institucion.clave !== 'escuela' && (
+          <Dato titulo="Atención Ciudadana del Ayuntamiento" dato={general} />
+        )}
+      </dl>
+    </div>
   );
 }
 
@@ -114,7 +141,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
                 El folio {datos.folio} quedó registrado para <strong>{canalizacion.institucion.nombre}</strong>.
                 {' '}No se envió nada a ninguna institución real.
               </p>
-              <DatosDeContacto institucion={canalizacion.institucion} />
+              <DatosDeContacto institucion={canalizacion.institucion} general={datos.atencion_ciudadana} />
               <p className="fecha">Fecha de registro: {canalizacion.fecha}</p>
               <div className="fin">
                 <button type="button" className="btn" onClick={() => router.replace(`/seguimiento?folio=${folio}`)}>
@@ -157,7 +184,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
                     </label>
                   ))}
                 </fieldset>
-                {institucionElegida && <DatosDeContacto institucion={institucionElegida} />}
+                {institucionElegida && <DatosDeContacto institucion={institucionElegida} general={datos.atencion_ciudadana} />}
               </section>
 
               <section className="card">
@@ -224,9 +251,14 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 .opcion em{font-style:normal;color:var(--muted);font-size:.88rem}
 .opcion small{display:block;color:var(--muted);font-size:.88rem}
 .confirmar{padding-left:0}
-.contacto{display:grid;gap:10px;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:6px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.contacto{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:6px}
+.contacto .oficial{margin:0 0 10px;font-weight:600}
+.contacto dl{display:grid;gap:14px;margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .contacto dt{font-size:.82rem;color:var(--muted)}
-.contacto dd{margin:0;font-weight:600;font-size:.92rem}
+.contacto dd{margin:0;font-weight:600;font-size:.92rem;overflow-wrap:anywhere}
+.contacto dd.pendiente{color:var(--muted);font-weight:600}
+.contacto dd.nota-dato,.contacto dd.fuente-dato{font-weight:400;font-size:.8rem;color:var(--muted);margin-top:3px}
+.contacto a{color:var(--blue)}
 .acciones{margin-top:14px}
 .card .alert{margin-top:12px}
 .hecho p{margin:8px 0}

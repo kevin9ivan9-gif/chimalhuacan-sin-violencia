@@ -57,13 +57,24 @@ export type Orientacion = {
   recursos: { nombre: string; numero: string; marcar: string; texto: string }[];
 };
 
+// Un dato de contacto con su fuente oficial; valor es "POR VERIFICAR" si no se encontró.
+export type DatoConFuente = {
+  valor: string;
+  fuente: string | null;
+  url: string | null;
+  consultado: string;
+  nota: string | null;
+};
+
 export type Institucion = {
   clave: string;
   nombre: string;
   atiende: string;
-  telefono: string;
-  direccion: string;
-  horario: string;
+  nombre_oficial: string | null;
+  telefono: DatoConFuente;
+  direccion: DatoConFuente;
+  horario: DatoConFuente;
+  pagina?: string;
 };
 
 export type Canalizacion = {
@@ -81,6 +92,7 @@ export type DatosCanalice = {
   sugerida: Institucion;
   motivo: string;
   instituciones: Institucion[];
+  atencion_ciudadana: DatoConFuente;
   canalizacion: Canalizacion | null;
 };
 

@@ -45,7 +45,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from conexion_bd import Conexion, leer_configuracion, sentencias_del_archivo
 from fuentes_oficiales import FUENTE_COLONIAS, LIMITES_COLONIAS
-from instituciones import INSTITUCION_POR_CLAVE, INSTITUCIONES
+from instituciones import ATENCION_CIUDADANA, INSTITUCION_POR_CLAVE, INSTITUCIONES
 from orientacion import construir_orientacion
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -642,7 +642,7 @@ def api_canalice(folio):
     clave, motivo = sugerir_institucion(caso["nivel"], caso["lugar"], caso["marcadas"], caso["respuestas"])
     return jsonify(ok=True, folio=folio, nivel=caso["nivel"], nombre=NIVELES[caso["nivel"]]["nombre"],
                    sobre=caso["sobre"], apoyo=caso["apoyo"], sugerida=INSTITUCION_POR_CLAVE[clave], motivo=motivo,
-                   instituciones=INSTITUCIONES, canalizacion=canalizacion)
+                   instituciones=INSTITUCIONES, atencion_ciudadana=ATENCION_CIUDADANA, canalizacion=canalizacion)
 
 
 @app.route("/api/canalice/<int:folio>", methods=["POST"])
