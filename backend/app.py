@@ -21,13 +21,15 @@ API JSON para la app de Expo (rutas que empiezan con /api):
 Rutas HTML viejas (siguen aquí mientras se termina el frontend):
     /login, /iniciar-sesion, /registro, /detecte, /evalua/<id>, /logout
 
-Uso (dentro de la carpeta backend, con el venv activado):
+Base de datos: MySQL / MariaDB de XAMPP (ver base_de_datos.sql y conexion_bd.py).
+Los datos de conexión van en backend/.env (ver backend/.env.example).
+
+Uso (dentro de la carpeta backend, con el venv activado y MySQL encendido en XAMPP):
     pip install -r requirements.txt
     python app.py
 """
 import os
 import re
-import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from functools import wraps
@@ -35,23 +37,25 @@ import hashlib
 import hmac
 
 from dotenv import load_dotenv
+from pymysql.err import IntegrityError
 from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
 from flask_cors import CORS
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from conexion_bd import Conexion, leer_configuracion, sentencias_del_archivo
 from instituciones import INSTITUCION_POR_CLAVE, INSTITUCIONES
 from orientacion import construir_orientacion
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE, "chimalhuacan.db")
 
-# La clave secreta vive en backend/.env, que nunca se sube a Git.
+# La clave secreta y los datos de MySQL viven en backend/.env, que nunca se sube a Git.
 load_dotenv(os.path.join(BASE, ".env"))
 SECRET_KEY = os.environ.get("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("Falta SECRET_KEY. Crea backend/.env usando backend/.env.example como guía.")
+CONFIG_BD = leer_configuracion()
 
 app = Flask(__name__, template_folder=os.path.join(BASE, "templates"))
 app.secret_key = SECRET_KEY
@@ -172,7 +176,7 @@ def calcular_riesgo(marcadas, respuestas):
 
 def respuestas_de_deteccion(db, deteccion_id):
     """Lee lo guardado en Detecte: (códigos marcados del violentómetro, respuestas Sí/No)."""
-    filas = db.execute("SELECT codigo, valor FROM detecciones_respuestas WHERE deteccion_id = ?",
+    filas = db.execute("SELECT codigo, valor FROM detecciones_respuestas WHERE deteccion_id = %s",
                        (deteccion_id,)).fetchall()
     marcadas = {f["codigo"] for f in filas if f["codigo"] in CODIGOS_V and f["valor"] == 1}
     respuestas = {f["codigo"]: "si" if f["valor"] == 1 else "no" for f in filas if f["codigo"] not in CODIGOS_V}
@@ -182,18 +186,18 @@ def respuestas_de_deteccion(db, deteccion_id):
 def guardar_evaluacion(db, deteccion_id):
     """Calcula y guarda la evaluación si aún no existe. No hace commit."""
     nivel, _ = calcular_riesgo(*respuestas_de_deteccion(db, deteccion_id))
-    db.execute("INSERT OR IGNORE INTO evaluaciones (deteccion_id, nivel) VALUES (?, ?)", (deteccion_id, nivel))
+    db.execute("INSERT IGNORE INTO evaluaciones (deteccion_id, nivel) VALUES (%s, %s)", (deteccion_id, nivel))
 
 
 def cargar_caso(db, folio, usuario):
     """Devuelve los datos de un folio de ese usuario, o None si no existe o es de otra persona.
     Los folios guardados antes de existir Evalúe, o desde las rutas HTML viejas, se evalúan aquí."""
-    deteccion = db.execute("SELECT * FROM detecciones WHERE id = ? AND usuario = ?", (folio, usuario)).fetchone()
+    deteccion = db.execute("SELECT * FROM detecciones WHERE id = %s AND usuario = %s", (folio, usuario)).fetchone()
     if not deteccion:
         return None
     guardar_evaluacion(db, folio)
     db.commit()
-    evaluacion = db.execute("SELECT nivel, fecha FROM evaluaciones WHERE deteccion_id = ?", (folio,)).fetchone()
+    evaluacion = db.execute("SELECT nivel, fecha FROM evaluaciones WHERE deteccion_id = %s", (folio,)).fetchone()
     marcadas, respuestas = respuestas_de_deteccion(db, folio)
     apoyo = None
     if evaluacion["nivel"] == NIVEL_ALERTA:
@@ -221,7 +225,7 @@ AUTOR_SISTEMA = "sistema"
 
 def registrar_estado(db, deteccion_id, estado, autor=AUTOR_SISTEMA, visto=1):
     """Agrega un renglón a la bitácora. visto=0 hace que la persona reciba un aviso. No hace commit."""
-    db.execute("INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto) VALUES (?, ?, ?, ?)",
+    db.execute("INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto) VALUES (%s, %s, %s, %s)",
                (deteccion_id, estado, autor, visto))
 
 
@@ -230,12 +234,12 @@ def asegurar_bitacora(db):
     o los guardados desde las rutas HTML viejas. Se puede ejecutar varias veces. No hace commit."""
     db.execute("""
         INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto, fecha)
-        SELECT d.id, 'recibido', ?, 1, d.fecha FROM detecciones d
+        SELECT d.id, 'recibido', %s, 1, d.fecha FROM detecciones d
         WHERE NOT EXISTS (SELECT 1 FROM bitacora_casos b WHERE b.deteccion_id = d.id AND b.estado = 'recibido')
     """, (AUTOR_SISTEMA,))
     db.execute("""
         INSERT INTO bitacora_casos (deteccion_id, estado, autor, visto, fecha)
-        SELECT c.deteccion_id, 'canalizado', ?, 1, c.fecha FROM canalizaciones c
+        SELECT c.deteccion_id, 'canalizado', %s, 1, c.fecha FROM canalizaciones c
         WHERE NOT EXISTS (SELECT 1 FROM bitacora_casos b WHERE b.deteccion_id = c.deteccion_id AND b.estado = 'canalizado')
     """, (AUTOR_SISTEMA,))
 
@@ -317,7 +321,7 @@ def proteger(grupo):
 
 def mes_local(fecha_utc):
     """Devuelve (año, mes) en la hora de la computadora."""
-    fecha = datetime.strptime(fecha_utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc).astimezone()
+    fecha = a_hora_local(fecha_utc)
     return fecha.year, fecha.month
 
 
@@ -369,74 +373,17 @@ def sugerir_institucion(nivel, lugar, marcadas, respuestas):
 # Base de datos
 # ---------------------------------------------------------------------------
 def conectar():
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
-    return db
+    """Abre una conexión a MySQL con los datos de backend/.env. Úsala con closing(conectar())."""
+    return Conexion(CONFIG_BD)
 
 
 def verificar_estructura_bd():
-    """Crea las tablas si no existen y el usuario de prueba la primera vez."""
+    """Crea las tablas que falten (con base_de_datos.sql) y el usuario de prueba la primera vez."""
     with closing(conectar()) as db:
-        db.executescript("""
-            CREATE TABLE IF NOT EXISTS usuarios (
-                id            INTEGER PRIMARY KEY AUTOINCREMENT,
-                usuario       TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL,
-                creado        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS colonias (
-                id     INTEGER PRIMARY KEY AUTOINCREMENT,
-                nombre TEXT NOT NULL UNIQUE
-            );
-            CREATE TABLE IF NOT EXISTS detecciones (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                usuario    TEXT NOT NULL,
-                rol        TEXT NOT NULL,
-                lugar      TEXT NOT NULL,
-                sobre      TEXT NOT NULL,
-                colonia_id INTEGER NOT NULL REFERENCES colonias(id),
-                fecha      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS detecciones_respuestas (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                deteccion_id INTEGER NOT NULL REFERENCES detecciones(id),
-                codigo       TEXT NOT NULL,   -- v01..v19 (violentómetro) o c01..c07 (cuestionario)
-                valor        INTEGER NOT NULL -- 1 = marcado / sí, 0 = no
-            );
-            CREATE TABLE IF NOT EXISTS evaluaciones (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                deteccion_id INTEGER NOT NULL UNIQUE REFERENCES detecciones(id),
-                nivel        INTEGER NOT NULL, -- 1=Bajo, 2=Medio, 3=Alto, 4=Alerta
-                fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS canalizaciones (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                deteccion_id INTEGER NOT NULL UNIQUE REFERENCES detecciones(id),
-                institucion  TEXT NOT NULL, -- clave elegida (ver instituciones.py)
-                sugerida     TEXT NOT NULL, -- clave que sugirió la regla
-                fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS bitacora_casos (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                deteccion_id INTEGER NOT NULL REFERENCES detecciones(id),
-                estado       TEXT NOT NULL,    -- recibido, en_revision, canalizado, en_atencion, concluido
-                autor        TEXT NOT NULL,    -- usuario del personal, o "sistema"
-                visto        INTEGER NOT NULL DEFAULT 1, -- 0 = la persona tiene un aviso sin leer
-                fecha        TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            );
-        """)
-        # Las bases creadas antes de la Parte 5 no tienen la columna rol. Solo al agregarla
-        # el usuario admin pasa a ser "personal"; quien se registre después siempre es común.
-        columnas = {fila["name"] for fila in db.execute("PRAGMA table_info(usuarios)")}
-        if "rol" not in columnas:
-            db.execute(f"ALTER TABLE usuarios ADD COLUMN rol TEXT NOT NULL DEFAULT '{ROL_COMUN}'")
-            db.execute("UPDATE usuarios SET rol = ? WHERE usuario = 'admin'", (ROL_PERSONAL,))
-        db.executemany("INSERT OR IGNORE INTO colonias (nombre) VALUES (?)", [
-            ("San Agustín Atlapulco",), ("Santa María Nativitas",), ("Xochiaca",),
-            ("San Lorenzo",), ("Transfiguración",), ("Otra / no sé",)])
+        for sentencia in sentencias_del_archivo():
+            db.execute(sentencia)
         if not db.execute("SELECT 1 FROM usuarios").fetchone():
-            db.execute("INSERT INTO usuarios (usuario, password_hash, rol) VALUES (?, ?, ?)",
+            db.execute("INSERT INTO usuarios (usuario, password_hash, rol) VALUES (%s, %s, %s)",
                        ("admin", generate_password_hash("admin123"), ROL_PERSONAL))
             print("Usuario de prueba creado -> usuario: admin | contraseña: admin123 (cámbialo)")
         asegurar_evaluaciones(db)
@@ -471,12 +418,19 @@ def login_requerido(vista):
 # ---------------------------------------------------------------------------
 # Ayudantes de la API
 # ---------------------------------------------------------------------------
+def a_hora_local(fecha_utc):
+    """La base guarda las fechas en hora UTC (ver conexion_bd.py). Las convierte a la hora de la computadora.
+    MySQL las entrega como datetime; también acepta texto "AAAA-MM-DD HH:MM:SS"."""
+    if isinstance(fecha_utc, str):
+        fecha_utc = datetime.strptime(fecha_utc, "%Y-%m-%d %H:%M:%S")
+    return fecha_utc.replace(tzinfo=timezone.utc).astimezone()
+
+
 def fecha_local(fecha_utc):
-    """SQLite guarda las fechas en hora UTC. Esto las convierte a la hora de la computadora para mostrarlas."""
+    """Fecha lista para mostrar, por ejemplo 05/11/2026 22:18."""
     if not fecha_utc:
         return None
-    fecha = datetime.strptime(fecha_utc, "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
-    return fecha.astimezone().strftime("%d/%m/%Y %H:%M")
+    return a_hora_local(fecha_utc).strftime("%d/%m/%Y %H:%M")
 
 
 def error_api(mensaje, codigo):
@@ -520,7 +474,7 @@ def token_requerido(vista):
         except BadSignature:
             return error_api("Tu sesión no es válida. Inicia sesión de nuevo.", 401)
         with closing(conectar()) as db:
-            fila = db.execute("SELECT rol, password_hash FROM usuarios WHERE usuario = ?",
+            fila = db.execute("SELECT rol, password_hash FROM usuarios WHERE usuario = %s",
                               (datos["usuario"],)).fetchone()
         huella = datos.get("huella")
         if not fila or not isinstance(huella, str) \
@@ -566,13 +520,13 @@ def api_registro():
     if password != confirmar:
         return error_api("Las contraseñas no coinciden.", 400)
     with closing(conectar()) as db:
-        if db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(?)", (usuario,)).fetchone():
+        if db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(%s)", (usuario,)).fetchone():
             return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
         password_hash = generate_password_hash(password)
         try:
-            db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (?, ?)", (usuario, password_hash))
+            db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (%s, %s)", (usuario, password_hash))
             db.commit()
-        except sqlite3.IntegrityError:  # dos personas pidieron el mismo nombre al mismo tiempo
+        except IntegrityError:  # dos personas pidieron el mismo nombre al mismo tiempo
             return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
     return jsonify(ok=True, token=crear_token(usuario, password_hash), usuario=usuario), 201
 
@@ -583,7 +537,7 @@ def api_iniciar_sesion():
     usuario = texto(datos, "usuario").strip()
     password = texto(datos, "password")
     with closing(conectar()) as db:
-        fila = db.execute("SELECT * FROM usuarios WHERE usuario = ?", (usuario,)).fetchone()
+        fila = db.execute("SELECT * FROM usuarios WHERE usuario = %s", (usuario,)).fetchone()
     if fila and check_password_hash(fila["password_hash"], password):
         return jsonify(ok=True, token=crear_token(fila["usuario"], fila["password_hash"]), usuario=fila["usuario"])
     return error_api("Usuario o contraseña incorrectos.", 401)
@@ -599,7 +553,7 @@ def api_cambiar_password():
     nueva = texto(datos, "nueva")
     confirmar = texto(datos, "confirmar")
     with closing(conectar()) as db:
-        fila = db.execute("SELECT password_hash FROM usuarios WHERE usuario = ?", (g.usuario,)).fetchone()
+        fila = db.execute("SELECT password_hash FROM usuarios WHERE usuario = %s", (g.usuario,)).fetchone()
         if not check_password_hash(fila["password_hash"], actual):
             return error_api("La contraseña actual no es correcta.", 400)
         if len(nueva) < 8:
@@ -609,7 +563,7 @@ def api_cambiar_password():
         if nueva == actual:
             return error_api("La contraseña nueva debe ser distinta de la actual.", 400)
         password_hash = generate_password_hash(nueva)
-        db.execute("UPDATE usuarios SET password_hash = ? WHERE usuario = ?", (password_hash, g.usuario))
+        db.execute("UPDATE usuarios SET password_hash = %s WHERE usuario = %s", (password_hash, g.usuario))
         db.commit()
     return jsonify(ok=True, token=crear_token(g.usuario, password_hash))
 
@@ -643,7 +597,7 @@ def api_detecte():
         if rol not in ROLES or lugar not in LUGARES or sobre not in SOBRE or colonia_id is None:
             return error_api("Completa los datos de la parte 1 para continuar.", 400)
         cur = db.execute(
-            "INSERT INTO detecciones (usuario, rol, lugar, sobre, colonia_id) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO detecciones (usuario, rol, lugar, sobre, colonia_id) VALUES (%s, %s, %s, %s, %s)",
             (g.usuario, rol, lugar, sobre, colonia_id))
         did = cur.lastrowid
         marcadas = datos.get("v") if isinstance(datos.get("v"), list) else []
@@ -653,7 +607,7 @@ def api_detecte():
             if resp in ("si", "no"):
                 filas.append((did, p["codigo"], 1 if resp == "si" else 0))
         db.executemany(
-            "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (?, ?, ?)", filas)
+            "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (%s, %s, %s)", filas)
         guardar_evaluacion(db, did)
         registrar_estado(db, did, "recibido")
         db.commit()
@@ -688,7 +642,7 @@ def api_oriente(folio):
 
 def datos_canalizacion(db, folio):
     """Devuelve la canalización ya guardada de un folio, o None."""
-    fila = db.execute("SELECT institucion, sugerida, fecha FROM canalizaciones WHERE deteccion_id = ?",
+    fila = db.execute("SELECT institucion, sugerida, fecha FROM canalizaciones WHERE deteccion_id = %s",
                       (folio,)).fetchone()
     if not fila:
         return None
@@ -728,11 +682,11 @@ def api_canalice_confirmar(folio):
             return error_api("Para canalizar el caso debes confirmar que estás de acuerdo.", 400)
         sugerida, _ = sugerir_institucion(caso["nivel"], caso["lugar"], caso["marcadas"], caso["respuestas"])
         try:
-            db.execute("INSERT INTO canalizaciones (deteccion_id, institucion, sugerida) VALUES (?, ?, ?)",
+            db.execute("INSERT INTO canalizaciones (deteccion_id, institucion, sugerida) VALUES (%s, %s, %s)",
                        (folio, clave, sugerida))
             registrar_estado(db, folio, "canalizado")
             db.commit()
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             return error_api("Este caso ya fue canalizado.", 409)
         canalizacion = datos_canalizacion(db, folio)
     return jsonify(ok=True, folio=folio, canalizacion=canalizacion), 201
@@ -746,7 +700,7 @@ def api_seguimiento():
         asegurar_evaluaciones(db)
         asegurar_bitacora(db)
         db.commit()
-        filas = db.execute(CONSULTA_CASOS + " WHERE d.usuario = ? ORDER BY d.id DESC", (g.usuario,)).fetchall()
+        filas = db.execute(CONSULTA_CASOS + " WHERE d.usuario = %s ORDER BY d.id DESC", (g.usuario,)).fetchall()
         bitacoras = bitacoras_de(db, [f["id"] for f in filas])
     return jsonify(ok=True, casos=[datos_de_caso(f, bitacoras[f["id"]]) for f in filas])
 
@@ -759,7 +713,7 @@ def api_avisos():
         filas = db.execute("""
             SELECT b.id, b.deteccion_id AS folio, b.estado, b.fecha
             FROM bitacora_casos b JOIN detecciones d ON d.id = b.deteccion_id
-            WHERE d.usuario = ? AND b.visto = 0 ORDER BY b.id
+            WHERE d.usuario = %s AND b.visto = 0 ORDER BY b.id
         """, (g.usuario,)).fetchall()
     return jsonify(ok=True, avisos=[{"id": f["id"], "folio": f["folio"], "estado": NOMBRE_ESTADO[f["estado"]],
                                      "fecha": fecha_local(f["fecha"])} for f in filas])
@@ -772,7 +726,7 @@ def api_aviso_visto(aviso_id):
     with closing(conectar()) as db:
         cur = db.execute("""
             UPDATE bitacora_casos SET visto = 1
-            WHERE id = ? AND deteccion_id IN (SELECT id FROM detecciones WHERE usuario = ?)
+            WHERE id = %s AND deteccion_id IN (SELECT id FROM detecciones WHERE usuario = %s)
         """, (aviso_id, g.usuario))
         db.commit()
     if cur.rowcount == 0:
@@ -835,15 +789,15 @@ def api_personal_cambiar_estado(folio):
     if estado not in NOMBRE_ESTADO:
         return error_api("Elige un estado de la lista.", 400)
     with closing(conectar()) as db:
-        if not db.execute("SELECT 1 FROM detecciones WHERE id = ?", (folio,)).fetchone():
+        if not db.execute("SELECT 1 FROM detecciones WHERE id = %s", (folio,)).fetchone():
             return error_api("No encontramos ese caso.", 404)
         asegurar_bitacora(db)
-        actual = db.execute("SELECT estado FROM bitacora_casos WHERE deteccion_id = ? ORDER BY id DESC LIMIT 1",
+        actual = db.execute("SELECT estado FROM bitacora_casos WHERE deteccion_id = %s ORDER BY id DESC LIMIT 1",
                             (folio,)).fetchone()["estado"]
         if estado == actual:
             return error_api("El caso ya está en ese estado.", 400)
         if estado in ESTADOS_QUE_REQUIEREN_CANALIZACION and not db.execute(
-                "SELECT 1 FROM canalizaciones WHERE deteccion_id = ?", (folio,)).fetchone():
+                "SELECT 1 FROM canalizaciones WHERE deteccion_id = %s", (folio,)).fetchone():
             return error_api("La persona todavía no ha aceptado canalizar este caso.", 400)
         registrar_estado(db, folio, estado, autor=g.usuario, visto=0)
         db.commit()
@@ -874,7 +828,7 @@ def iniciar_sesion():
         usuario = request.form.get("usuario", "").strip()
         password = request.form.get("password", "")
         with closing(conectar()) as db:
-            fila = db.execute("SELECT * FROM usuarios WHERE usuario = ?", (usuario,)).fetchone()
+            fila = db.execute("SELECT * FROM usuarios WHERE usuario = %s", (usuario,)).fetchone()
         if fila and check_password_hash(fila["password_hash"], password):
             session.clear()
             session["usuario"] = fila["usuario"]
@@ -901,11 +855,11 @@ def registro():
             flash("Las contraseñas no coinciden.")
         else:
             with closing(conectar()) as db:
-                existe = db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(?)", (usuario,)).fetchone()
+                existe = db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(%s)", (usuario,)).fetchone()
                 if existe:
                     flash("Ese nombre de usuario ya está en uso. Elige otro.")
                 else:
-                    db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (?, ?)",
+                    db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (%s, %s)",
                                (usuario, generate_password_hash(password)))
                     db.commit()
                     session.clear()
@@ -921,13 +875,13 @@ def detecte():
         colonias = db.execute("SELECT id, nombre FROM colonias ORDER BY id").fetchall()
         if request.method == "POST":
             f = request.form
-            colonia_ok = db.execute("SELECT 1 FROM colonias WHERE id = ?", (f.get("colonia"),)).fetchone()
+            colonia_ok = db.execute("SELECT 1 FROM colonias WHERE id = %s", (f.get("colonia"),)).fetchone()
             if f.get("rol") not in ROLES or f.get("lugar") not in LUGARES \
                     or f.get("sobre") not in SOBRE or not colonia_ok:
                 flash("Completa los datos de la parte 1 para continuar.")
             else:
                 cur = db.execute(
-                    "INSERT INTO detecciones (usuario, rol, lugar, sobre, colonia_id) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO detecciones (usuario, rol, lugar, sobre, colonia_id) VALUES (%s, %s, %s, %s, %s)",
                     (session["usuario"], f["rol"], f["lugar"], f["sobre"], f["colonia"]))
                 did = cur.lastrowid
                 filas = [(did, c, 1) for c in f.getlist("v") if c in CODIGOS_V]
@@ -936,7 +890,7 @@ def detecte():
                     if resp in ("si", "no"):
                         filas.append((did, p["codigo"], 1 if resp == "si" else 0))
                 db.executemany(
-                    "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (?, ?, ?)", filas)
+                    "INSERT INTO detecciones_respuestas (deteccion_id, codigo, valor) VALUES (%s, %s, %s)", filas)
                 db.commit()
                 return redirect(url_for("evalua", deteccion_id=did))
     return render_template("detecte.html", roles=ROLES, lugares=LUGARES, sobre=SOBRE,
@@ -947,7 +901,7 @@ def detecte():
 @login_requerido
 def evalua(deteccion_id):
     with closing(conectar()) as db:
-        d = db.execute("SELECT id FROM detecciones WHERE id = ? AND usuario = ?",
+        d = db.execute("SELECT id FROM detecciones WHERE id = %s AND usuario = %s",
                        (deteccion_id, session["usuario"])).fetchone()
     if not d:
         return redirect(url_for("detecte"))

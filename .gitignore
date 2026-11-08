@@ -4,3 +4,5 @@ node_modules/
 .env
 __pycache__/
 .expo/
+# Respaldos con datos de casos y contraseñas cifradas
+backend/respaldos/
