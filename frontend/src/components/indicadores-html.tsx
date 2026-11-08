@@ -149,6 +149,37 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
             <Barras titulo="Casos por lugar" cifras={datos.lugares} />
             <Barras titulo="Casos por mes" cifras={datos.meses} />
           </div>
+
+          <section className="card oficiales" aria-labelledby="titulo-oficiales">
+            <p className="etiqueta-seccion">Datos públicos oficiales · no son casos de esta página</p>
+            <h2 id="titulo-oficiales">Delitos relacionados con violencia en {datos.oficiales.municipio}</h2>
+            <p className="nota">{datos.oficiales.que_cuenta}</p>
+            <div className="tabla-desplazable" role="region" aria-label="Tabla de delitos por año" tabIndex={0}>
+              <table className="tabla-oficial">
+                <thead>
+                  <tr>
+                    <th scope="col">Delito</th>
+                    {datos.oficiales.anios.map((anio) => <th scope="col" key={anio}>{anio}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {datos.oficiales.delitos.map((delito) => (
+                    <tr key={delito.nombre}>
+                      <th scope="row">{delito.nombre}</th>
+                      {delito.valores.map((valor, i) => (
+                        <td key={datos.oficiales.anios[i]}>{valor.toLocaleString('es-MX')}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="fuente-oficial">
+              Fuente:{' '}
+              <a href={datos.oficiales.url} target="_blank" rel="noopener noreferrer">{datos.oficiales.fuente}</a>.
+              {' '}Archivo {datos.oficiales.archivo}. Consultado el {datos.oficiales.consultado}.
+            </p>
+          </section>
         </div>
       )}
     </MarcoProceso>
@@ -189,6 +220,19 @@ const CSS = `
 .escala span{width:16px;height:16px;border-radius:3px}
 
 .graficas{display:grid;gap:20px}
+.por-que{margin:0 0 14px;font-size:.88rem;color:var(--muted)}
+.por-que summary{cursor:pointer;color:var(--blue);font-weight:600}
+.por-que ul{margin:6px 0 0;padding-left:20px;overflow-wrap:anywhere}
+.contenido > *{min-width:0}
+.oficiales{border-top:4px solid var(--blue)}
+.etiqueta-seccion{margin:0 0 4px;font-size:.78rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tabla-desplazable{overflow-x:auto;margin:6px 0 12px}
+.tabla-oficial{width:100%;min-width:560px;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+.tabla-oficial th,.tabla-oficial td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+.tabla-oficial th[scope=row],.tabla-oficial thead th:first-child{text-align:left;font-weight:400}
+.tabla-oficial thead th{font-weight:600;color:var(--muted)}
+.fuente-oficial{margin:0;font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+.fuente-oficial a{color:var(--blue)}
 @media (min-width:860px){.graficas{grid-template-columns:1fr 1fr;align-items:start}}
 .grafica h2{margin-bottom:12px}
 .barras{width:100%;border-collapse:collapse;font-size:.9rem}

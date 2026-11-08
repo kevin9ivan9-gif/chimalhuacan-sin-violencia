@@ -123,6 +123,16 @@ export type Indicadores = {
   total: { valor: number | null; texto: string };
   colonias: Cifra[];
   colonias_sin_casos: number;
+  oficiales: {
+    fuente: string;
+    archivo: string;
+    url: string;
+    consultado: string;
+    que_cuenta: string;
+    municipio: string;
+    anios: number[];
+    delitos: { nombre: string; subtipos: string[]; valores: number[] }[];
+  };
   mapa: { hay_limites_confiables: boolean; nota: string; revisado: { fuente: string; url: string; consultado: string }[] };
   niveles: Cifra[];
   lugares: Cifra[];
