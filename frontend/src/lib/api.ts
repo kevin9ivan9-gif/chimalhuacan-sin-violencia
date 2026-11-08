@@ -111,6 +111,7 @@ export type Indicadores = {
   total: { valor: number | null; texto: string };
   colonias: Cifra[];
   colonias_sin_casos: number;
+  mapa: { hay_limites_confiables: boolean; nota: string; revisado: { fuente: string; url: string; consultado: string }[] };
   niveles: Cifra[];
   lugares: Cifra[];
   meses: Cifra[];

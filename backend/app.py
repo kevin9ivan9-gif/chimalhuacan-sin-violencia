@@ -44,7 +44,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from conexion_bd import Conexion, leer_configuracion, sentencias_del_archivo
-from fuentes_oficiales import FUENTE_COLONIAS
+from fuentes_oficiales import FUENTE_COLONIAS, LIMITES_COLONIAS
 from instituciones import INSTITUCION_POR_CLAVE, INSTITUCIONES
 from orientacion import construir_orientacion
 
@@ -761,6 +761,7 @@ def api_indicadores():
                "texto": str(total) if total >= MINIMO_VISIBLE else "menos de 5"},
         colonias=protegidas,
         colonias_sin_casos=total_colonias - sum(1 for _, n in por_colonia if n > 0),
+        mapa=LIMITES_COLONIAS,
         niveles=proteger([(NIVELES[n]["nombre"], sum(1 for x in casos if x["nivel"] == n)) for n in NIVELES]),
         lugares=proteger([(lugar, sum(1 for x in casos if x["lugar"] == lugar)) for lugar in LUGARES]),
         meses=proteger(conteo_por_mes([x["fecha"] for x in casos])),

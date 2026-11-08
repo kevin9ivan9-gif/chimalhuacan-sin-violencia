@@ -9,3 +9,18 @@ FUENTE_COLONIAS = {
     "url": "https://www.correosdemexico.gob.mx/SSLServicios/ConsultaCP/CodigoPostal_Exportar.aspx",
     "consultado": "07/11/2026",
 }
+
+# Mapa de calor: se buscó un contorno confiable de cada colonia para dibujar un mapa real.
+# No se encontró, así que la página usa un mosaico (un cuadro por colonia) y no inventa coordenadas.
+LIMITES_COLONIAS = {
+    "hay_limites_confiables": False,
+    "nota": "No hay límites oficiales de colonias publicados para Chimalhuacán: el INEGI organiza su "
+            "Marco Geoestadístico por AGEB, no por colonias, y en OpenStreetMap no hay colonias trazadas "
+            "dentro del municipio.",
+    "revisado": [
+        {"fuente": "INEGI, Marco Geoestadístico (unidades AGEB, no colonias)",
+         "url": "https://www.inegi.org.mx/temas/mg/", "consultado": "07/11/2026"},
+        {"fuente": "OpenStreetMap, límite municipal de Chimalhuacán (relación 5605654): 0 colonias trazadas",
+         "url": "https://www.openstreetmap.org/relation/5605654", "consultado": "07/11/2026"},
+    ],
+}
