@@ -22,6 +22,14 @@ const TEXTOS: Record<number, string> = {
 
 const colorDeNivel = (nivel: number) => ({ '--c': `var(--n${nivel})` }) as CSSProperties;
 
+type Colonia = OpcionesDetecte['colonias'][number];
+
+// Quita acentos y mayúsculas para que "santa maria" encuentre "Santa María".
+const normalizar = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+const etiquetaColonia = (c: Colonia) =>
+  c.tipo && c.codigo_postal ? `${c.nombre} (${c.tipo}, CP ${c.codigo_postal})` : c.nombre;
+
 export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props) {
   const router = useRouter();
   const [opciones, setOpciones] = useState<OpcionesDetecte | null>(null);
@@ -30,6 +38,7 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
   const [sobre, setSobre] = useState('');
   const [lugar, setLugar] = useState('');
   const [colonia, setColonia] = useState('');
+  const [busqueda, setBusqueda] = useState('');
   const [marcadas, setMarcadas] = useState<string[]>([]);
   const [respuestas, setRespuestas] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState('');
@@ -54,6 +63,19 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
   };
 
   // El violentómetro se calcula en cada cambio: es el nivel más alto marcado.
+  // El buscador filtra por nombre o código postal. La colonia ya elegida y "Otra / no sé"
+  // siempre quedan en la lista, para no perder la selección al seguir escribiendo.
+  const coloniasFiltradas = (opciones?.colonias ?? []).filter((c) => {
+    const buscado = normalizar(busqueda);
+    return (
+      buscado === '' ||
+      String(c.id) === colonia ||
+      c.codigo_postal === null ||
+      normalizar(c.nombre).includes(buscado) ||
+      (c.codigo_postal ?? '').startsWith(buscado)
+    );
+  });
+
   const nivelActual = Math.max(
     0,
     ...(opciones?.violentometro ?? [])
@@ -133,12 +155,36 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
                     {opciones.lugares.map((l) => <option key={l}>{l}</option>)}
                   </select>
                 </div>
-                <div>
-                  <label className="t" htmlFor="colonia">Colonia</label>
-                  <select id="colonia" value={colonia} onChange={(e) => setColonia(e.target.value)} required>
-                    <option value="">Elige una opción</option>
-                    {opciones.colonias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                <div className="campo-colonia">
+                  <label className="t" htmlFor="buscar-colonia">Colonia</label>
+                  <input
+                    type="search"
+                    id="buscar-colonia"
+                    className="buscador"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder="Escribe el nombre o el código postal"
+                    autoComplete="off"
+                    aria-describedby="ayuda-colonia"
+                  />
+                  <select
+                    id="colonia"
+                    aria-label="Elige tu colonia de la lista"
+                    value={colonia}
+                    onChange={(e) => setColonia(e.target.value)}
+                    required
+                  >
+                    <option value="">
+                      {coloniasFiltradas.length === 0 ? 'No hay coincidencias' : `Elige una opción (${coloniasFiltradas.length})`}
+                    </option>
+                    {coloniasFiltradas.map((c) => (
+                      <option key={c.id} value={c.id}>{etiquetaColonia(c)}</option>
+                    ))}
                   </select>
+                  <small id="ayuda-colonia" className="fuente">
+                    Lista oficial de {opciones.fuente_colonias.nombre}, consultada el {opciones.fuente_colonias.consultado}.
+                    Si no encuentras la tuya, elige "Otra / no sé".
+                  </small>
                 </div>
               </div>
             </section>
@@ -224,6 +270,9 @@ const CSS = `
 .card .hint{color:var(--muted);font-size:.92rem;margin:0 0 18px}
 .campos{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 label.t{display:block;font-weight:600;font-size:.92rem;margin-bottom:6px}
+.campo-colonia{display:grid;gap:8px;grid-column:1/-1}
+.buscador{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.fuente{color:var(--muted);font-size:.82rem;line-height:1.4}
 select{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 
 fieldset{border:0;border-left:6px solid var(--c);margin:0 0 18px;padding:2px 0 2px 14px;min-width:0}

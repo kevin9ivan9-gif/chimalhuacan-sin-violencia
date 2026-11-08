@@ -12,7 +12,8 @@ export type OpcionesDetecte = {
   roles: string[];
   lugares: string[];
   sobre: Record<string, string>;
-  colonias: { id: number; nombre: string }[];
+  colonias: { id: number; nombre: string; tipo: string | null; codigo_postal: string | null }[];
+  fuente_colonias: { nombre: string; detalle: string; url: string; consultado: string };
   violentometro: {
     nivel: number;
     clave: string;
@@ -109,6 +110,7 @@ export type Indicadores = {
   minimo: number;
   total: { valor: number | null; texto: string };
   colonias: Cifra[];
+  colonias_sin_casos: number;
   niveles: Cifra[];
   lugares: Cifra[];
   meses: Cifra[];

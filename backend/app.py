@@ -44,6 +44,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from conexion_bd import Conexion, leer_configuracion, sentencias_del_archivo
+from fuentes_oficiales import FUENTE_COLONIAS
 from instituciones import INSTITUCION_POR_CLAVE, INSTITUCIONES
 from orientacion import construir_orientacion
 
@@ -121,6 +122,8 @@ CUESTIONARIO = [
      "apoyo_otra": "Gracias por decirlo. Si esa persona ha pensado en hacerse daño, no tiene que pasar por esto sola. Pueden llamar juntos a la Línea de la Vida al 800 911 2000, y si es urgente, al 911."},
     {"codigo": "c07", "texto": "¿Hay una persona adulta de confianza que sepa lo que está pasando?"},
 ]
+
+OTRA_COLONIA = "Otra / no sé"
 
 USUARIO_RE = re.compile(r"^[A-Za-z0-9_.-]{3,40}$")
 
@@ -552,9 +555,12 @@ def api_yo():
 @token_requerido
 def api_detecte_opciones():
     with closing(conectar()) as db:
-        colonias = [dict(fila) for fila in db.execute("SELECT id, nombre FROM colonias ORDER BY id")]
+        # Solo las colonias activas, en orden alfabético y con "Otra / no sé" al final.
+        colonias = [dict(fila) for fila in db.execute(f"""
+            SELECT id, nombre, tipo, codigo_postal FROM colonias WHERE activa = 1
+            ORDER BY nombre = '{OTRA_COLONIA}', nombre""")]
     return jsonify(ok=True, roles=ROLES, lugares=LUGARES, sobre=SOBRE, colonias=colonias,
-                   violentometro=VIOLENTOMETRO, cuestionario=CUESTIONARIO)
+                   fuente_colonias=FUENTE_COLONIAS, violentometro=VIOLENTOMETRO, cuestionario=CUESTIONARIO)
 
 
 @app.route("/api/detecte", methods=["POST"])
@@ -566,7 +572,7 @@ def api_detecte():
     lugar = texto(datos, "lugar")
     sobre = texto(datos, "sobre")
     with closing(conectar()) as db:
-        ids_colonias = {str(fila["id"]): fila["id"] for fila in db.execute("SELECT id FROM colonias")}
+        ids_colonias = {str(fila["id"]): fila["id"] for fila in db.execute("SELECT id FROM colonias WHERE activa = 1")}
         colonia_id = ids_colonias.get(str(datos.get("colonia")))
         if rol not in ROLES or lugar not in LUGARES or sobre not in SOBRE or colonia_id is None:
             return error_api("Completa los datos de la parte 1 para continuar.", 400)
@@ -739,14 +745,22 @@ def api_indicadores():
         db.commit()
         casos = db.execute("""SELECT d.colonia_id, d.lugar, d.fecha, e.nivel
                               FROM detecciones d JOIN evaluaciones e ON e.deteccion_id = d.id""").fetchall()
-        colonias = db.execute("SELECT id, nombre FROM colonias ORDER BY id").fetchall()
+        colonias = db.execute("SELECT id, nombre FROM colonias ORDER BY nombre").fetchall()
+        total_colonias = db.execute("SELECT COUNT(*) AS n FROM colonias WHERE activa = 1").fetchone()["n"]
     total = len(casos)
+    # Con más de 100 colonias, solo se muestran las que tienen casos. Se protegen en orden alfabético
+    # y luego se ordenan: primero las visibles de mayor a menor y al final las ocultas, por nombre,
+    # para que el orden no revele cuál cifra escondida es mayor.
+    por_colonia = [(c["nombre"], sum(1 for x in casos if x["colonia_id"] == c["id"])) for c in colonias]
+    protegidas = proteger([(nombre, n) for nombre, n in por_colonia if n > 0])
+    protegidas.sort(key=lambda c: (c["valor"] is None, -(c["valor"] or 0), c["etiqueta"]))
     return jsonify(
         ok=True,
         minimo=MINIMO_VISIBLE,
         total={"valor": total if total >= MINIMO_VISIBLE else None,
                "texto": str(total) if total >= MINIMO_VISIBLE else "menos de 5"},
-        colonias=proteger([(c["nombre"], sum(1 for x in casos if x["colonia_id"] == c["id"])) for c in colonias]),
+        colonias=protegidas,
+        colonias_sin_casos=total_colonias - sum(1 for _, n in por_colonia if n > 0),
         niveles=proteger([(NIVELES[n]["nombre"], sum(1 for x in casos if x["nivel"] == n)) for n in NIVELES]),
         lugares=proteger([(lugar, sum(1 for x in casos if x["lugar"] == lugar)) for lugar in LUGARES]),
         meses=proteger(conteo_por_mes([x["fecha"] for x in casos])),

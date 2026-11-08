@@ -106,6 +106,10 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
           <section className="card">
             <h2>Mapa de calor por colonia</h2>
             <p className="nota">No es un mapa geográfico: cada cuadro es una colonia, y su color sigue la escala de la leyenda.</p>
+            <p className="nota">
+              Solo aparecen las colonias con casos registrados. {datos.colonias_sin_casos} de la lista oficial no tienen casos.
+            </p>
+            {datos.colonias.length === 0 && <p className="vacio">Todavía no hay casos.</p>}
             <div className="mosaicos">
               {datos.colonias.map((cifra) => (
                 <div

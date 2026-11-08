@@ -16,15 +16,12 @@ Para deshacerlo, importa el respaldo .sql en phpMyAdmin sobre una base vacía.
 """
 import argparse
 import os
-import subprocess
 import sys
-import tempfile
 from contextlib import closing
-from datetime import datetime
 
 from dotenv import load_dotenv
 
-from conexion_bd import Conexion, leer_configuracion
+from conexion_bd import Conexion, leer_configuracion, respaldar
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 TABLAS_DEL_CASO = ["detecciones_respuestas", "evaluaciones", "canalizaciones", "bitacora_casos"]
@@ -45,34 +42,6 @@ def mostrar(casos):
         print(f"  folio {c['id']:>4} | {c['usuario']:<20} | {c['fecha']} UTC | nivel {c['nivel']} | "
               f"{c['lugar']} | canalizado: {c['institucion'] or 'no'}")
     print(f"Total: {len(casos)} caso(s)")
-
-
-def respaldar(configuracion, carpeta):
-    """Respaldo completo con mysqldump. La contraseña va en un archivo temporal, no en el comando."""
-    mysqldump = os.environ.get("MYSQLDUMP", "mysqldump")
-    os.makedirs(carpeta, exist_ok=True)
-    destino = os.path.join(carpeta, f"{configuracion['database']}-antes-de-limpiar-{datetime.now():%Y%m%d-%H%M%S}.sql")
-    credenciales = tempfile.NamedTemporaryFile("w", suffix=".cnf", delete=False, encoding="utf-8")
-    try:
-        credenciales.write("[client]\n"
-                           f"host={configuracion['host']}\nport={configuracion['port']}\n"
-                           f"user={configuracion['user']}\npassword={configuracion['password']}\n")
-        credenciales.close()
-        resultado = subprocess.run(
-            [mysqldump, f"--defaults-extra-file={credenciales.name}", "--single-transaction",
-             "--default-character-set=utf8mb4", f"--result-file={destino}", configuracion["database"]],
-            capture_output=True, text=True)
-    except FileNotFoundError:
-        sys.exit(f"No encontré mysqldump en: {mysqldump}. Revisa MYSQLDUMP en backend/.env. No se borró nada.")
-    finally:
-        os.remove(credenciales.name)
-    if resultado.returncode != 0:
-        sys.exit("mysqldump falló, así que no se borró nada:\n" + resultado.stderr)
-    with open(destino, encoding="utf-8") as archivo:
-        contenido = archivo.read()
-    if "CREATE TABLE `detecciones`" not in contenido or "Dump completed" not in contenido:
-        sys.exit("El respaldo quedó incompleto. No se borró nada.")
-    return destino
 
 
 def main():
@@ -119,7 +88,7 @@ def main():
             print("Cancelado. No se borró nada.")
             return
 
-        destino = respaldar(configuracion, carpeta)
+        destino = respaldar(configuracion, carpeta, "antes-de-limpiar")
         print("Respaldo creado:", destino)
         folios = [(c["id"],) for c in casos]
         try:  # todo o nada: si algo falla, no se borra ningún caso

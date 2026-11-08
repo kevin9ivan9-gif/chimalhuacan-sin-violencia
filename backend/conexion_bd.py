@@ -6,6 +6,10 @@ se leen por nombre de columna, por ejemplo fila["usuario"].
 """
 import os
 import re
+import subprocess
+import sys
+import tempfile
+from datetime import datetime
 
 import pymysql
 from pymysql.cursors import DictCursor
@@ -58,6 +62,35 @@ class Conexion:
 
     def close(self):
         self._conexion.close()
+
+
+def respaldar(configuracion, carpeta, motivo):
+    """Respaldo completo con mysqldump (ruta en MYSQLDUMP de backend/.env). Devuelve la ruta del .sql.
+    La contraseña va en un archivo temporal, no en el comando. Si algo falla, detiene el programa."""
+    mysqldump = os.environ.get("MYSQLDUMP", "mysqldump")
+    os.makedirs(carpeta, exist_ok=True)
+    destino = os.path.join(carpeta, f"{configuracion['database']}-{motivo}-{datetime.now():%Y%m%d-%H%M%S}.sql")
+    credenciales = tempfile.NamedTemporaryFile("w", suffix=".cnf", delete=False, encoding="utf-8")
+    try:
+        credenciales.write("[client]\n"
+                           f"host={configuracion['host']}\nport={configuracion['port']}\n"
+                           f"user={configuracion['user']}\npassword={configuracion['password']}\n")
+        credenciales.close()
+        resultado = subprocess.run(
+            [mysqldump, f"--defaults-extra-file={credenciales.name}", "--single-transaction",
+             "--default-character-set=utf8mb4", f"--result-file={destino}", configuracion["database"]],
+            capture_output=True, text=True)
+    except FileNotFoundError:
+        sys.exit(f"No encontré mysqldump en: {mysqldump}. Revisa MYSQLDUMP en backend/.env.")
+    finally:
+        os.remove(credenciales.name)
+    if resultado.returncode != 0:
+        sys.exit("mysqldump falló:\n" + resultado.stderr)
+    with open(destino, encoding="utf-8") as archivo:
+        contenido = archivo.read()
+    if "CREATE TABLE `detecciones`" not in contenido or "Dump completed" not in contenido:
+        sys.exit("El respaldo quedó incompleto.")
+    return destino
 
 
 def sentencias_del_archivo(ruta=ARCHIVO_SQL):

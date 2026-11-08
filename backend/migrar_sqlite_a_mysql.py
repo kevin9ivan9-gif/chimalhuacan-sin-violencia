@@ -57,10 +57,12 @@ def main():
             if destino.execute(f"SELECT 1 FROM {tabla} LIMIT 1").fetchone():
                 sys.exit(f"La base MySQL ya tiene datos en '{tabla}'. No se copió nada.")
 
-        colonias_sqlite = [tuple(f) for f in origen.execute("SELECT id, nombre FROM colonias ORDER BY id")]
-        colonias_mysql = [(f["id"], f["nombre"]) for f in destino.execute("SELECT id, nombre FROM colonias ORDER BY id")]
-        if colonias_sqlite != colonias_mysql:
-            sys.exit("Las colonias de SQLite y MySQL no coinciden. No se copió nada.")
+        # Cada colonia de SQLite debe existir en MySQL con el mismo número y nombre
+        # (base_de_datos.sql conserva las 6 de la versión anterior con los números 1 a 6).
+        colonias_mysql = {f["id"]: f["nombre"] for f in destino.execute("SELECT id, nombre FROM colonias")}
+        for id_colonia, nombre in origen.execute("SELECT id, nombre FROM colonias ORDER BY id"):
+            if colonias_mysql.get(id_colonia) != nombre:
+                sys.exit(f"La colonia {id_colonia} ({nombre}) no coincide en MySQL. No se copió nada.")
 
         copiadas = {}
         try:
