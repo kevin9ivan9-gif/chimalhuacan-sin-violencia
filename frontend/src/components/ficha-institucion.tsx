@@ -50,10 +50,10 @@ export default function FichaInstitucion({ institucion, titulo = true }: { insti
 }
 
 const CSS = `
-.ficha{margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
+.ficha{margin:14px 0 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2)}
 .ficha-cabeza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:0 0 12px}
-.ficha-nombre{margin:0;font-weight:600}
-.ficha-estado{font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 10px;border-radius:999px;border:1px solid}
+.ficha-nombre{margin:0;font-weight:800}
+.ficha-estado{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;border:1px solid}
 .ficha-estado.oficial{color:var(--ok);background:var(--okbg);border-color:var(--ok)}
 .ficha-estado.verificar{color:var(--help-ink);background:var(--helpbg);border-color:var(--help)}
 .ficha dl{display:grid;gap:14px;margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}

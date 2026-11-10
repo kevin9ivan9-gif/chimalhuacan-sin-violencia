@@ -81,6 +81,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
       <button type="button" className="regresar" onClick={() => router.replace(`/oriente?folio=${folio}`)}>
         ← Volver a Oriente
       </button>
+      <p className="etiqueta-seccion">Paso 4 de 6 · Canalice</p>
       <h1>Canalizar el caso</h1>
 
       <p className="aviso-escolar" role="note">
@@ -216,12 +217,12 @@ const CSS = `
 .motivo{margin:6px 0}
 .datos{margin:0;color:var(--muted);font-size:.92rem}
 fieldset.lista-instituciones{border:0;margin:0;padding:0;min-width:0}
-fieldset.lista-instituciones legend{padding:0;margin-bottom:10px;font-weight:600}
-.opcion{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:6px 0;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;line-height:1.4;font-weight:400;transition:background-color .15s ease,border-color .15s ease}
+fieldset.lista-instituciones legend{padding:0;margin-bottom:10px;font-weight:800;font-size:1.05rem}
+.opcion{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;margin:8px 0;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;line-height:1.4;font-weight:400;transition:background-color .15s ease,border-color .15s ease}
 .opcion:hover{background:var(--surface-2)}
-.opcion:has(input:checked){background:var(--blue-soft);border-color:var(--blue)}
+.opcion:has(input:checked){background:var(--blue-soft);border-color:var(--blue);box-shadow:0 10px 24px -16px rgba(85,54,224,.6)}
 .opcion input{width:20px;height:20px;margin:1px 0 0;flex:none}
-.opcion em{font-style:normal;color:var(--blue);font-size:.85rem;font-weight:600}
+.opcion em{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:999px;font-style:normal;color:#fff;background:var(--grad);font-size:.75rem;font-weight:700;vertical-align:1px}
 .opcion small{display:block;color:var(--muted);font-size:.88rem;margin-top:2px}
 .confirmar{border-style:dashed;border-color:var(--line-strong)}
 .contacto{margin:0}
@@ -229,7 +230,9 @@ fieldset.lista-instituciones legend{padding:0;margin-bottom:10px;font-weight:600
 .ver-fuentes a{color:var(--blue);font-weight:600}
 .acciones{margin-top:16px}
 .card .alert{margin-top:12px}
-.hecho{border-left:4px solid var(--ok)}
+.hecho{border-color:var(--ok);background:linear-gradient(180deg,var(--okbg),var(--surface) 140px)}
+.hecho h2{display:flex;align-items:center;gap:10px}
+.hecho h2::before{content:"✓";flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ok);color:var(--surface);font-size:.9rem}
 .hecho p{margin:8px 0}
 .fecha{color:var(--muted);font-size:.9rem}
 .hecho .fin{margin-top:16px}
