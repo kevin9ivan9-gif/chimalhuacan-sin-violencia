@@ -11,6 +11,8 @@ function prefijar(raiz: string, selectores: string): string {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
+    // :root dentro de una pantalla (variables propias, como la escala del mapa de calor) pasa a ser la raíz.
+    .map((s) => (s === ':root' ? raiz : s))
     .map((s) => (s === raiz || s.startsWith(`${raiz}.`) || s.startsWith(`${raiz}:`) || s.startsWith(`${raiz} `) ? s : `${raiz} ${s}`))
     .join(',');
 }
