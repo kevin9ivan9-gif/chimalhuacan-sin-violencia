@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 
 import type { Evaluacion, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
 
 type Props = PropsMarco & {
   folio: string;
@@ -91,8 +92,8 @@ export default function EvalueHTML({ folio, cargarEvaluacion, ...marco }: Props)
   }, [cargar, folio, router]);
 
   return (
-    <MarcoProceso {...marco} paso={2}>
-      <style>{CSS}</style>
+    <MarcoProceso {...marco} pantalla="s-evalue" paso={2}>
+      <style>{alcance('.s-evalue', CSS)}</style>
 
       <h1>Evaluación del nivel de riesgo</h1>
       <p className="lead">El sistema calcula el nivel con las respuestas que diste en Detecte.</p>

@@ -7,6 +7,7 @@ import type { FuentesYAvisos, Resultado } from '@/lib/api';
 import EstiloBase from './estilo-base';
 import FichaInstitucion from './ficha-institucion';
 import Logo from './logo';
+import { alcance } from './alcance';
 
 type Props = {
   cargarDatos: () => Promise<Resultado & Partial<FuentesYAvisos>>;
@@ -34,9 +35,9 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <div className="pagina">
+    <div className="p-fuentes">
       <EstiloBase />
-      <style>{CSS}</style>
+      <style>{alcance('.p-fuentes', CSS)}</style>
 
       <header className="top">
         <div className="wrap top-fila">
@@ -125,7 +126,7 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
 }
 
 const CSS = `
-.pagina{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.p-fuentes{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 16px}
 @media (min-width:720px){.wrap{padding:0 24px}}
 header.top{background:var(--hero);color:var(--hero-ink)}

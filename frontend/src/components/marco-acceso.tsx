@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import EstiloBase from './estilo-base';
 import Logo from './logo';
+import { alcance } from './alcance';
 
 type Props = {
   titulo: string;
@@ -18,7 +19,7 @@ export default function MarcoAcceso({ titulo, texto, extra, llamar, children }: 
   return (
     <main className="acceso">
       <EstiloBase />
-      <style>{CSS}</style>
+      <style>{alcance('.acceso', CSS)}</style>
 
       <section className="acceso-info">
         <Logo tamano="grande" />

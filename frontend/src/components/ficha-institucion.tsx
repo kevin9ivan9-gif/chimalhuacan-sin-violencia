@@ -1,6 +1,7 @@
 // Ficha con los datos de contacto de una institución, su fuente, fecha de consulta y estado.
 // No lleva 'use dom': se usa DENTRO de los DOM components (Canalice y Fuentes y avisos).
 import type { Institucion } from '@/lib/api';
+import { alcance } from './alcance';
 
 const POR_VERIFICAR = 'por verificar';
 
@@ -19,7 +20,7 @@ export default function FichaInstitucion({ institucion, titulo = true }: { insti
   const oficial = institucion.estado !== POR_VERIFICAR;
   return (
     <div className="ficha">
-      <style>{CSS}</style>
+      <style>{alcance('.ficha', CSS)}</style>
       <div className="ficha-cabeza">
         {titulo && <p className="ficha-nombre">{institucion.nombre}</p>}
         <span className={`ficha-estado ${oficial ? 'oficial' : 'verificar'}`}>

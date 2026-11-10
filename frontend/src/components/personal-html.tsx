@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { CasoPersonal, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
 
 type Estado = { clave: string; nombre: string };
 
@@ -56,8 +57,8 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
   const visibles = (casos ?? []).filter((caso) => filtro === '' || caso.estado === filtro);
 
   return (
-    <MarcoProceso {...marco} paso={5}>
-      <style>{CSS}</style>
+    <MarcoProceso {...marco} pantalla="s-personal" paso={5}>
+      <style>{alcance('.s-personal', CSS)}</style>
 
       <h1>Panel de personal</h1>
       <p className="lead">Todos los casos. Cada cambio de estado se guarda con fecha en la bitácora y le llega como aviso a la persona.</p>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { Cifra, Indicadores, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
 
 type Props = PropsMarco & {
   cargarIndicadores: () => Promise<Resultado & Partial<Indicadores>>;
@@ -75,8 +76,8 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
   const maximoColonia = Math.max(0, ...(datos?.colonias ?? []).map((c) => c.valor ?? 0));
 
   return (
-    <MarcoProceso {...marco} paso={6}>
-      <style>{CSS}</style>
+    <MarcoProceso {...marco} pantalla="s-indicadores" paso={6}>
+      <style>{alcance('.s-indicadores', CSS)}</style>
 
       <h1>Indicadores</h1>
       <p className="lead">Cifras agregadas de todos los casos, sin nombres ni usuarios.</p>

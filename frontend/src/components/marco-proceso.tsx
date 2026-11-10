@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import type { Aviso, Resultado } from '@/lib/api';
 import EstiloBase from './estilo-base';
 import Logo from './logo';
+import { alcance } from './alcance';
 
 const PASOS = ['Detecte', 'Evalúe', 'Oriente', 'Canalice', 'Dé seguimiento', 'Indicadores'];
 const REVISAR_AVISOS_CADA = 30000; // 30 segundos
@@ -22,10 +23,11 @@ export type PropsMarco = {
 
 type Props = PropsMarco & {
   paso?: number; // de 1 a 6; se omite en pantallas fuera del proceso, como Cuenta
+  pantalla: string; // clase raíz de la pantalla: su CSS solo aplica dentro de ella (ver alcance.ts)
   children: ReactNode;
 };
 
-export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargarAvisos, marcarAviso, children }: Props) {
+export default function MarcoProceso({ usuario, rol, paso, pantalla, llamar, salir, cargarAvisos, marcarAviso, children }: Props) {
   const router = useRouter();
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const pasoActual = useRef<HTMLLIElement>(null);
@@ -62,9 +64,9 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
   };
 
   return (
-    <div className="pagina">
+    <div className={`marco-proceso ${pantalla}`}>
       <EstiloBase />
-      <style>{CSS}</style>
+      <style>{alcance('.marco-proceso', CSS)}</style>
 
       <header className="top">
         <div className="wrap top-fila">
@@ -135,7 +137,7 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
 }
 
 const CSS = `
-.pagina{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.marco-proceso{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 16px}
 @media (min-width:720px){.wrap{padding:0 24px}}
 

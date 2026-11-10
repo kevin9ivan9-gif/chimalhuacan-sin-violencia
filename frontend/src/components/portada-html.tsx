@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 
 import EstiloBase from './estilo-base';
 import Logo from './logo';
+import { alcance } from './alcance';
 
 type Props = {
   llamar: (numero: string) => Promise<void>;
@@ -71,7 +72,7 @@ export default function PortadaHTML({ llamar }: Props) {
         rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       />
-      <style>{CSS}</style>
+      <style>{alcance('.portada', CSS)}</style>
 
       {/* Barra superior */}
       <header className="nav">

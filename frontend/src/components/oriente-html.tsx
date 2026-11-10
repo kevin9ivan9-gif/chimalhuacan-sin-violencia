@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 
 import type { Orientacion, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
 
 type Props = PropsMarco & {
   folio: string;
@@ -34,8 +35,8 @@ export default function OrienteHTML({ folio, cargarOrientacion, ...marco }: Prop
   }, [cargar, folio, router]);
 
   return (
-    <MarcoProceso {...marco} paso={3}>
-      <style>{CSS}</style>
+    <MarcoProceso {...marco} pantalla="s-oriente" paso={3}>
+      <style>{alcance('.s-oriente', CSS)}</style>
 
       <button type="button" className="regresar" onClick={() => router.replace(`/evalua?folio=${folio}`)}>
         ← Volver a Evalúe

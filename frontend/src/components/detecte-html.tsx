@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 
 import type { DatosDeteccion, OpcionesDetecte, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
 
 type Props = PropsMarco & {
   cargarOpciones: () => Promise<Resultado & Partial<OpcionesDetecte>>;
@@ -97,8 +98,8 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
   };
 
   return (
-    <MarcoProceso {...marco} paso={1}>
-      <style>{CSS}</style>
+    <MarcoProceso {...marco} pantalla="s-detecte" paso={1}>
+      <style>{alcance('.s-detecte', CSS)}</style>
 
       <h1>Detecte señales de violencia</h1>
       <p className="lead">Responde con calma. Marca solo lo que has vivido o visto, y deja en blanco lo que no quieras contestar.</p>

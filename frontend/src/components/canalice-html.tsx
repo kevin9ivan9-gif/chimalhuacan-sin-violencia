@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import type { Canalizacion, DatosCanalice, Institucion, Resultado } from '@/lib/api';
 import FichaInstitucion from './ficha-institucion';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
 
 type Props = PropsMarco & {
   folio: string;
@@ -74,8 +75,8 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
   const canalizacion = datos?.canalizacion;
 
   return (
-    <MarcoProceso {...marco} paso={4}>
-      <style>{CSS}</style>
+    <MarcoProceso {...marco} pantalla="s-canalice" paso={4}>
+      <style>{alcance('.s-canalice', CSS)}</style>
 
       <button type="button" className="regresar" onClick={() => router.replace(`/oriente?folio=${folio}`)}>
         ← Volver a Oriente

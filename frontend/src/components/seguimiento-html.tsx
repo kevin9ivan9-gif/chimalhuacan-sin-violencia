@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 
 import type { Caso, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
 
 type Props = PropsMarco & {
   folio: string;
@@ -32,8 +33,8 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
   }, [cargar]);
 
   return (
-    <MarcoProceso {...marco} paso={5}>
-      <style>{CSS}</style>
+    <MarcoProceso {...marco} pantalla="s-seguimiento" paso={5}>
+      <style>{alcance('.s-seguimiento', CSS)}</style>
 
       <h1>Seguimiento de tus casos</h1>
       <p className="lead">Consulta en qué estado está cada caso. Aquí verás los cambios que registre el personal.</p>
