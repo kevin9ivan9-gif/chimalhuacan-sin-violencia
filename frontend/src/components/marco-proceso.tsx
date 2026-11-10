@@ -81,18 +81,39 @@ export default function MarcoProceso({ usuario, rol, paso, pantalla, llamar, sal
               <button type="button" onClick={() => router.replace('/indicadores')}>Indicadores</button>
             )}
             <button type="button" onClick={() => router.replace('/cuenta')}>Cambiar contraseña</button>
-            <span className="nombre" title="Sesión iniciada">{usuario}</span>
+            <span className="nombre" title="Sesión iniciada">
+              <span className="avatar" aria-hidden="true">{usuario.slice(0, 1).toUpperCase()}</span>
+              {usuario}
+            </span>
             <button type="button" className="salir" onClick={cerrarSesion}>Salir</button>
           </nav>
         </div>
       </header>
 
-      <div className="sos">
+      <div className="banda">
+        <div className="banda-fondo" aria-hidden="true" />
         <div className="wrap">
-          Si estás en peligro ahora, llama al{' '}
-          <button type="button" className="enlace" onClick={() => llamar('911')}>911</button>.
-          {' '}Para denunciar sin dar tu nombre:{' '}
-          <button type="button" className="enlace" onClick={() => llamar('089')}>089</button>.
+          <p className="sos">
+            <span className="sos-icono" aria-hidden="true">!</span>
+            <span>
+              Si estás en peligro ahora, llama al{' '}
+              <button type="button" className="enlace" onClick={() => llamar('911')}>911</button>.
+              {' '}Para denunciar sin dar tu nombre:{' '}
+              <button type="button" className="enlace" onClick={() => llamar('089')}>089</button>.
+            </span>
+          </p>
+          <ol className="pasos" aria-label="Pasos del proceso">
+            {PASOS.map((nombre, i) => {
+              const numero = i + 1;
+              const estado = numero === paso ? 'on' : paso && numero < paso ? 'hecho' : undefined;
+              return (
+                <li key={nombre} ref={numero === paso ? pasoActual : undefined} className={estado} aria-current={numero === paso ? 'step' : undefined}>
+                  <span className="numero" aria-hidden="true">{estado === 'hecho' ? '✓' : numero}</span>
+                  <span className="nombre-paso">{nombre}</span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </div>
 
@@ -111,25 +132,16 @@ export default function MarcoProceso({ usuario, rol, paso, pantalla, llamar, sal
       )}
 
       <main className="wrap principal">
-        <ol className="pasos" aria-label="Pasos del proceso">
-          {PASOS.map((nombre, i) => {
-            const numero = i + 1;
-            const estado = numero === paso ? 'on' : paso && numero < paso ? 'hecho' : undefined;
-            return (
-              <li key={nombre} ref={numero === paso ? pasoActual : undefined} className={estado} aria-current={numero === paso ? 'step' : undefined}>
-                <span className="numero" aria-hidden="true">{numero}</span>
-                <span className="nombre-paso">{nombre}</span>
-              </li>
-            );
-          })}
-        </ol>
         <div className="aparece">{children}</div>
       </main>
 
       <footer className="pie-pagina">
-        <div className="wrap">
-          Proyecto escolar de demostración. Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.
-          {' '}<button type="button" className="enlace" onClick={() => router.push('/fuentes')}>Fuentes y avisos</button>
+        <div className="wrap pie-fila">
+          <Logo />
+          <p>
+            <strong>Proyecto escolar de demostración.</strong> Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.
+            {' '}<button type="button" className="enlace" onClick={() => router.push('/fuentes')}>Fuentes y avisos</button>
+          </p>
         </div>
       </footer>
     </div>
@@ -137,36 +149,50 @@ export default function MarcoProceso({ usuario, rol, paso, pantalla, llamar, sal
 }
 
 const CSS = `
-.marco-proceso{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
-.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 16px}
-@media (min-width:720px){.wrap{padding:0 24px}}
+.marco-proceso{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+/* El marco tiene alto fijo y desplaza su contenido: sus partes no se encogen (la banda tiene overflow:hidden) */
+.marco-proceso > *{flex-shrink:0}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 16px}
+@media (min-width:720px){.wrap{padding:0 32px}}
 
-header.top{background:var(--hero);color:var(--hero-ink)}
-.top-fila{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
-.menu{display:flex;align-items:center;gap:4px;overflow-x:auto;max-width:100%;scrollbar-width:thin}
-@media (max-width:719px){.menu{flex-basis:100%;margin:0 -8px;padding:2px 8px}}
-.menu button{flex:none;min-height:40px;background:none;border:0;border-radius:6px;padding:8px 10px;font:600 .9rem var(--sans);color:var(--hero-ink);cursor:pointer;white-space:nowrap;transition:background-color .15s ease}
-.menu button:hover{background:rgba(255,255,255,.1)}
-.menu .nombre{flex:none;font-size:.85rem;color:var(--hero-muted);padding:0 6px 0 10px;border-left:1px solid rgba(255,255,255,.25);margin-left:4px;white-space:nowrap}
-.menu .salir{text-decoration:underline;text-underline-offset:2px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(7,11,26,.92);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);
+  border-bottom:1px solid rgba(255,255,255,.08);color:var(--hero-ink)}
+.top-fila{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;min-height:64px;padding-top:8px;padding-bottom:8px}
+.menu{display:flex;align-items:center;gap:2px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+@media (max-width:899px){.menu{flex-basis:100%;margin:0 -8px;padding:2px 8px 4px}}
+.menu button{flex:none;min-height:40px;background:none;border:0;border-radius:999px;padding:8px 14px;font:600 .9rem var(--sans);color:var(--hero-muted);cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
+.menu button:hover{background:rgba(255,255,255,.08);color:#fff}
+.menu .nombre{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;color:var(--hero-ink);padding:0 6px 0 12px;border-left:1px solid rgba(255,255,255,.18);margin-left:6px;white-space:nowrap}
+.avatar{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--grad);color:#fff;font-size:.8rem;font-weight:800}
+.menu .salir{color:var(--hero-ink);border:1px solid rgba(255,255,255,.25)}
 
-.sos{background:var(--helpbg);border-bottom:2px solid var(--help);font-size:.95rem;color:var(--ink)}
-.sos .wrap{padding-top:10px;padding-bottom:10px}
-.sos .enlace{color:var(--ink)}
+.banda{position:relative;isolation:isolate;overflow:hidden;background:var(--hero);color:var(--hero-ink)}
+.banda-fondo{position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(520px 260px at 8% 0%,rgba(91,61,245,.5),transparent 70%),
+  radial-gradient(480px 240px at 95% 120%,rgba(194,51,127,.4),transparent 70%)}
+.sos{display:flex;align-items:center;gap:12px;margin:0;padding:16px 0 4px;font-size:.93rem;color:var(--hero-ink)}
+.sos .enlace{color:#FFB547;font-weight:800}
+.sos-icono{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#FFB547;color:#070B1A;font-weight:800;font-size:.85rem}
+
+.pasos{list-style:none;margin:0;padding:16px 0 20px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.pasos li{flex:1 0 132px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;color:var(--hero-muted);font-size:.86rem;font-weight:600;white-space:nowrap;
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03)}
+.pasos .numero{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);font-weight:800;font-size:.8rem}
+.pasos li.hecho{color:var(--hero-ink)}
+.pasos li.hecho .numero{border-color:#A996FF;color:#A996FF}
+.pasos li.on{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff;box-shadow:0 10px 30px -12px rgba(91,61,245,.8)}
+.pasos li.on .numero{background:var(--grad);border-color:transparent;color:#fff}
 
 .avisos{background:var(--surface);border-bottom:1px solid var(--line)}
-.aviso-caso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:10px 0;padding:8px 12px;font-size:.95rem;border-left:4px solid var(--blue);background:var(--blue-soft);border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.aviso-caso{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:12px 0;padding:10px 14px;font-size:.95rem;border:1px solid var(--blue);background:var(--blue-soft);border-radius:var(--radius-sm)}
 .aviso-caso span{flex:1;min-width:200px}
-.aviso-caso button{min-height:36px;background:none;border:0;padding:4px 6px;font:600 .92rem var(--sans);color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.aviso-caso button{min-height:36px;background:none;border:0;padding:4px 6px;font:700 .92rem var(--sans);color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
-.principal{flex:1}
-.pasos{list-style:none;margin:0 0 8px;padding:20px 0 12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
-.pasos li{flex:1 0 118px;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);color:var(--muted);font-size:.85rem;white-space:nowrap;border:1px solid transparent}
-.pasos .numero{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line-strong);font-weight:600;font-size:.8rem;background:var(--surface)}
-.pasos li.hecho .numero{border-color:var(--blue);color:var(--blue)}
-.pasos li.on{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow-1);color:var(--ink);font-weight:600}
-.pasos li.on .numero{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.principal{flex:1 0 auto;padding-top:32px;padding-bottom:16px}
+@media (min-width:960px){.principal{padding-top:44px}}
 
-.pie-pagina{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.85rem}
-.pie-pagina .wrap{padding-top:14px;padding-bottom:14px}
+.pie-pagina{margin-top:32px;border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.88rem}
+.pie-fila{display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px;padding-top:22px;padding-bottom:22px}
+.pie-fila .logo{color:var(--ink)}
+.pie-fila p{margin:0;flex:1;min-width:240px}
 `;

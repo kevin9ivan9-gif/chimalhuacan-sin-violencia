@@ -282,7 +282,7 @@ const CSS = `
   font:700 .95rem/1 var(--font);cursor:pointer;white-space:nowrap;transition:transform .15s ease,box-shadow .2s ease,background-color .2s ease,border-color .2s ease}
 .b:active{transform:translateY(1px)}
 .b-grande{min-height:54px;padding:14px 26px;font-size:1.02rem}
-.b-principal{color:#fff;background:linear-gradient(135deg,var(--violeta),var(--magenta));box-shadow:0 10px 30px -8px rgba(124,92,255,.65)}
+.b-principal{color:#fff;background:var(--grad);box-shadow:0 10px 30px -8px rgba(124,92,255,.65)}
 .b-principal:hover{box-shadow:0 14px 38px -8px rgba(224,71,158,.7);transform:translateY(-1px)}
 .b-principal span{transition:transform .2s ease}
 .b-principal:hover span{transform:translateX(3px)}
@@ -377,7 +377,7 @@ const CSS = `
 @media (min-width:960px){.principios{grid-template-columns:.9fr 1.1fr;gap:64px;align-items:center}}
 .principios-lista{display:grid;gap:14px}
 .principio{display:flex;gap:18px;padding:22px;border-radius:20px;background:var(--bg);border:1px solid var(--line)}
-.principio-icono{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff;background:linear-gradient(135deg,var(--violeta),var(--magenta))}
+.principio-icono{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff;background:var(--grad)}
 .principio h3{font-size:1.1rem;font-weight:800;margin:2px 0 4px}
 .principio p{margin:0;color:var(--muted)}
 
