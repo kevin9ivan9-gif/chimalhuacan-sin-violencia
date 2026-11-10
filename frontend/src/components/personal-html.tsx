@@ -60,6 +60,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
     <MarcoProceso {...marco} pantalla="s-personal" paso={5}>
       <style>{alcance('.s-personal', CSS)}</style>
 
+      <p className="etiqueta-seccion">Solo personal</p>
       <h1>Panel de personal</h1>
       <p className="lead">Todos los casos. Cada cambio de estado se guarda con fecha en la bitácora y le llega como aviso a la persona.</p>
       <p className="aviso-escolar" role="note">
@@ -153,16 +154,17 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
 const CSS = `
 .filtro,.cambio{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .filtro select,.cambio select{width:auto;min-width:200px}
-.filtro{padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-1)}
+.filtro{padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-1)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.estado-actual{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue);border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:600}
-.detalles{display:grid;gap:12px 20px;margin:14px 0 18px;padding:14px;background:var(--surface-2);border-radius:var(--radius-sm);grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.caso-titulo h2{margin:0;font-size:1.5rem;letter-spacing:-.025em}
+.estado-actual{background:var(--grad);color:#fff;border-radius:999px;padding:4px 14px;font-size:.82rem;font-weight:700}
+.detalles{display:grid;gap:14px 20px;margin:16px 0 20px;padding:18px;background:var(--surface-2);border-radius:16px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .detalles dt{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
 .detalles dd{margin:2px 0 0;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
-.cambio .btn{min-height:46px}
+.cambio .btn{min-height:48px}
 .card .alert{margin:12px 0 0;font-size:.93rem}
 details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
-summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:.92rem}
+summary{cursor:pointer;color:var(--blue);font-weight:700;font-size:.92rem}
 .bitacora{margin:10px 0 0;padding-left:20px;font-size:.9rem}
 .bitacora li{margin:6px 0;overflow-wrap:anywhere}
 `;
