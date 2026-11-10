@@ -54,12 +54,15 @@ Sistema de diseño de la portada en todas las pantallas: Plus Jakarta Sans, acen
 - [x] Indicadores
 - [x] Cambiar contraseña
 - [x] Fuentes y avisos
+- [x] Colores del mapa de calor (en master, dcbcf78): alcance() ahora convierte :root en la raíz.
+
+Probado en el navegador: computadora y celular (375 px), modo claro y oscuro, sin desplazamiento
+lateral. Fuentes abierta desde la portada, desde Líneas de ayuda, desde el pie del proceso y recargando.
+Inicio y cierre de sesión. El formulario de Canalice se vio sin guardar nada (no se crearon casos).
 
 ## Pendiente
 
-1. Rediseño visual: portada nueva lista (estilo landing: hero oscuro con degradado violeta-magenta,
-   Plus Jakarta Sans, 6 pasos, principios, líneas de ayuda). Esperando visto bueno de Kevin para
-   aplicarlo a iniciar sesión, registro y las pantallas del proceso.
+1. Revisar la rama rediseno-final y decidir si se mezcla con master.
 2. Cambiar la contraseña de admin y limpiar casos de prueba (con respaldo) antes de presentar.
 3. Despliegue: GitHub, Render (back-end), Netlify (front-end), MySQL en la nube, HTTPS.
 4. Contraseña de root en XAMPP (no urgente mientras sea local).
