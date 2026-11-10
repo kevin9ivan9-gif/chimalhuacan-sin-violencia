@@ -46,22 +46,27 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
         </div>
       </header>
 
-      <div className="sos">
-        <div className="wrap">
-          Si estás en peligro ahora, llama al{' '}
-          <button type="button" className="enlace" onClick={() => llamar('911')}>911</button>.
-          {' '}Para denunciar sin dar tu nombre:{' '}
-          <button type="button" className="enlace" onClick={() => llamar('089')}>089</button>.
+      <section className="banda">
+        <div className="banda-fondo" aria-hidden="true" />
+        <div className="wrap banda-contenido">
+          <p className="etiqueta-seccion">Información de contacto</p>
+          <h1>Fuentes y avisos</h1>
+          <p className="lead">
+            De dónde salió cada teléfono, dirección y horario que aparece en la página, y cuándo se consultó.
+          </p>
+          <p className="sos">
+            <span className="sos-icono" aria-hidden="true">!</span>
+            <span>
+              Si estás en peligro ahora, llama al{' '}
+              <button type="button" className="enlace" onClick={() => llamar('911')}>911</button>.
+              {' '}Para denunciar sin dar tu nombre:{' '}
+              <button type="button" className="enlace" onClick={() => llamar('089')}>089</button>.
+            </span>
+          </p>
         </div>
-      </div>
+      </section>
 
       <main className="wrap principal aparece">
-        <p className="etiqueta-seccion">Información de contacto</p>
-        <h1>Fuentes y avisos</h1>
-        <p className="lead">
-          De dónde salió cada teléfono, dirección y horario que aparece en la página, y cuándo se consultó.
-        </p>
-
         {error !== '' && (
           <div>
             <p className="alert" role="alert">{error}</p>
@@ -72,34 +77,38 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
 
         {datos && (
           <>
-            <section className="card avisos-lista" aria-labelledby="t-avisos">
-              <h2 id="t-avisos">Avisos</h2>
-              <ul>
-                {datos.avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}
-              </ul>
-            </section>
+            <div className="dos">
+              <section className="card avisos-lista" aria-labelledby="t-avisos">
+                <h2 id="t-avisos">Avisos</h2>
+                <ul>
+                  {datos.avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}
+                </ul>
+              </section>
 
-            <section className="card" aria-labelledby="t-fuentes">
-              <h2 id="t-fuentes">Fuentes consultadas el {datos.fecha_consulta}</h2>
-              <ul className="fuentes">
-                {datos.fuentes.map((fuente) => (
-                  <li key={fuente.url}>
-                    <strong>{fuente.nombre}</strong>
-                    <a href={fuente.url} target="_blank" rel="noopener noreferrer">{fuente.url}</a>
-                  </li>
-                ))}
-              </ul>
-            </section>
+              <section className="card" aria-labelledby="t-fuentes">
+                <h2 id="t-fuentes">Fuentes consultadas el {datos.fecha_consulta}</h2>
+                <ul className="fuentes">
+                  {datos.fuentes.map((fuente) => (
+                    <li key={fuente.url}>
+                      <strong>{fuente.nombre}</strong>
+                      <a href={fuente.url} target="_blank" rel="noopener noreferrer">{fuente.url}</a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
 
             <section aria-labelledby="t-lineas">
-              <h2 id="t-lineas">Líneas de ayuda</h2>
+              <p className="antetitulo">Para llamar</p>
+              <h2 id="t-lineas" className="titulo-grupo">Líneas de ayuda</h2>
               <div className="rejilla">
                 {datos.lineas.map((linea) => <FichaInstitucion key={linea.clave} institucion={linea} />)}
               </div>
             </section>
 
             <section aria-labelledby="t-instituciones">
-              <h2 id="t-instituciones">Instituciones de Canalice</h2>
+              <p className="antetitulo">Canalice</p>
+              <h2 id="t-instituciones" className="titulo-grupo">Instituciones de Canalice</h2>
               <p className="nota">Son las que se pueden elegir al canalizar un caso (simulación).</p>
               <div className="rejilla">
                 {datos.instituciones.map((i) => <FichaInstitucion key={i.clave} institucion={i} />)}
@@ -107,7 +116,8 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
             </section>
 
             <section aria-labelledby="t-otros">
-              <h2 id="t-otros">Otros contactos</h2>
+              <p className="antetitulo">Directorio</p>
+              <h2 id="t-otros" className="titulo-grupo">Otros contactos</h2>
               <div className="rejilla">
                 {datos.otros.map((i) => <FichaInstitucion key={i.clave} institucion={i} />)}
               </div>
@@ -117,8 +127,11 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
       </main>
 
       <footer className="pie-pagina">
-        <div className="wrap">
-          Proyecto escolar de demostración. Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.
+        <div className="wrap pie-fila">
+          <Logo />
+          <p>
+            <strong>Proyecto escolar de demostración.</strong> Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.
+          </p>
         </div>
       </footer>
     </div>
@@ -126,24 +139,46 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
 }
 
 const CSS = `
-.p-fuentes{height:100vh;height:100dvh;overflow-y:auto;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
-.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 16px}
-@media (min-width:720px){.wrap{padding:0 24px}}
-header.top{background:var(--hero);color:var(--hero-ink)}
-.top-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px}
-.volver{min-height:40px;background:none;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:8px 14px;font:600 .9rem var(--sans);color:var(--hero-ink);cursor:pointer}
-.volver:hover{background:rgba(255,255,255,.1)}
-.sos{background:var(--helpbg);border-bottom:2px solid var(--help);font-size:.95rem}
-.sos .wrap{padding-top:10px;padding-bottom:10px}
-.sos .enlace{color:var(--ink)}
-.principal{flex:1;padding-top:28px;padding-bottom:48px;display:grid;gap:24px;align-content:start}
+.p-fuentes{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;background:var(--bg);color:var(--ink)}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 16px}
+@media (min-width:720px){.wrap{padding:0 32px}}
+
+header.top{position:sticky;top:0;z-index:20;background:rgba(7,11,26,.92);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);
+  border-bottom:1px solid rgba(255,255,255,.08);color:var(--hero-ink)}
+.top-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.volver{min-height:40px;background:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;font:600 .9rem var(--sans);color:var(--hero-ink);cursor:pointer}
+.volver:hover{background:rgba(255,255,255,.08)}
+
+.banda{position:relative;isolation:isolate;overflow:hidden;background:var(--hero);color:var(--hero-ink)}
+.banda-fondo{position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(560px 300px at 8% 0%,rgba(91,61,245,.55),transparent 70%),
+  radial-gradient(520px 280px at 95% 120%,rgba(194,51,127,.45),transparent 70%)}
+.banda-contenido{padding-top:40px;padding-bottom:36px}
+@media (min-width:960px){.banda-contenido{padding-top:64px;padding-bottom:56px}}
+.banda .etiqueta-seccion{color:#C9BEFF}
+.banda h1{color:#fff;font-size:clamp(2.2rem,1.4rem + 3.4vw,3.6rem);letter-spacing:-.035em;margin:0 0 14px}
+.banda .lead{color:var(--hero-muted);margin:0 0 24px}
+.sos{display:inline-flex;align-items:center;gap:12px;margin:0;padding:12px 16px;border-radius:14px;font-size:.93rem;
+  background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.35);color:var(--hero-ink)}
+.sos .enlace{color:#FFB547;font-weight:800}
+.sos-icono{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#FFB547;color:#070B1A;font-weight:800;font-size:.85rem}
+
+.principal{padding-top:36px;padding-bottom:56px;display:grid;gap:44px;align-content:start}
 .principal > *{min-width:0}
-.principal h1{margin-top:0}
-.avisos-lista ul{margin:0;padding-left:20px;display:grid;gap:8px}
-.fuentes{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.dos{display:grid;gap:20px}
+@media (min-width:900px){.dos{grid-template-columns:1fr 1fr;align-items:start}}
+.antetitulo{margin:0 0 8px;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+.titulo-grupo{font-size:clamp(1.5rem,1.2rem + 1.2vw,2rem);letter-spacing:-.025em;margin:0 0 6px}
+.avisos-lista ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.avisos-lista li{display:flex;gap:12px;align-items:flex-start}
+.avisos-lista li::before{content:"";flex:none;width:8px;height:8px;margin-top:.6em;border-radius:50%;background:var(--grad)}
+.fuentes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:14px}
 .fuentes li{display:grid;gap:2px}
-.fuentes a{color:var(--blue);font-size:.88rem;overflow-wrap:anywhere}
+.fuentes a{color:var(--blue);font-size:.86rem;overflow-wrap:anywhere}
 .rejilla{display:grid;gap:4px 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
-.pie-pagina{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.85rem}
-.pie-pagina .wrap{padding-top:14px;padding-bottom:14px}
+
+.pie-pagina{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.88rem}
+.pie-fila{display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px;padding-top:22px;padding-bottom:22px}
+.pie-fila .logo{color:var(--ink)}
+.pie-fila p{margin:0;flex:1;min-width:240px}
 `;

@@ -53,7 +53,7 @@ Sistema de diseño de la portada en todas las pantallas: Plus Jakarta Sans, acen
 - [x] Panel de personal
 - [x] Indicadores
 - [x] Cambiar contraseña
-- [ ] Fuentes y avisos
+- [x] Fuentes y avisos
 
 ## Pendiente
 
