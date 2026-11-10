@@ -36,6 +36,7 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
     <MarcoProceso {...marco} pantalla="s-seguimiento" paso={5}>
       <style>{alcance('.s-seguimiento', CSS)}</style>
 
+      <p className="etiqueta-seccion">Paso 5 de 6 · Dé seguimiento</p>
       <h1>Seguimiento de tus casos</h1>
       <p className="lead">Consulta en qué estado está cada caso. Aquí verás los cambios que registre el personal.</p>
       <p className="aviso-escolar" role="note">
@@ -103,19 +104,20 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
 }
 
 const CSS = `
-.destacado{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.destacado{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue),0 24px 48px -28px rgba(85,54,224,.6)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.estado-actual{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue);border-radius:999px;padding:2px 12px;font-size:.85rem;font-weight:600}
-.datos{margin:6px 0 18px;color:var(--muted);font-size:.92rem}
+.caso-titulo h2{margin:0;font-size:1.5rem;letter-spacing:-.025em}
+.estado-actual{background:var(--grad);color:#fff;border-radius:999px;padding:4px 14px;font-size:.82rem;font-weight:700}
+.datos{margin:8px 0 22px;color:var(--muted);font-size:.92rem}
 .linea{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .linea li{position:relative;padding:0 0 18px 28px;color:var(--muted)}
-.linea li::before{content:"";position:absolute;left:3px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--line-strong)}
+.linea li::before{content:"";position:absolute;left:2px;top:4px;width:16px;height:16px;border-radius:50%;background:var(--surface);border:2px solid var(--line-strong)}
 .linea li::after{content:"";position:absolute;left:9px;top:22px;bottom:-4px;width:2px;background:var(--line)}
 .linea li:last-child::after{display:none}
 .linea li.hecho{color:var(--ink)}
-.linea li.hecho::before{background:var(--blue);border-color:var(--blue)}
+.linea li.hecho::before{background:var(--grad);border-color:transparent}
 .linea li.hecho:not(.actual)::after{background:var(--blue)}
-.linea li.actual::before{box-shadow:0 0 0 4px var(--blue-soft)}
+.linea li.actual::before{box-shadow:0 0 0 5px var(--blue-soft)}
 .linea strong{display:block;font-size:.95rem}
 .linea small{display:block;font-size:.82rem;color:var(--muted)}
 @media (min-width:760px){
@@ -124,6 +126,6 @@ const CSS = `
   .linea li::before{left:0;top:0}
   .linea li::after{left:20px;right:4px;top:7px;bottom:auto;width:auto;height:2px}
 }
-.acciones{margin-top:14px;gap:8px 20px}
+.acciones{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);gap:8px 20px}
 .acciones .enlace-azul{font-size:.92rem}
 `;

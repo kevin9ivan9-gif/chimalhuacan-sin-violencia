@@ -49,7 +49,7 @@ Sistema de diseño de la portada en todas las pantallas: Plus Jakarta Sans, acen
 - [x] Evalúe
 - [x] Oriente
 - [x] Canalice
-- [ ] Dé seguimiento
+- [x] Dé seguimiento
 - [ ] Panel de personal
 - [ ] Indicadores
 - [ ] Cambiar contraseña
