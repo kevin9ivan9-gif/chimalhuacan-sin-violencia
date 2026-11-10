@@ -47,7 +47,7 @@ Sistema de diseño de la portada en todas las pantallas: Plus Jakarta Sans, acen
 - [x] Iniciar sesión y registro (marco-acceso).
 - [x] Detecte
 - [x] Evalúe
-- [ ] Oriente
+- [x] Oriente
 - [ ] Canalice
 - [ ] Dé seguimiento
 - [ ] Panel de personal
