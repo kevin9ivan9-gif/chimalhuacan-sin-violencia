@@ -79,6 +79,7 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
     <MarcoProceso {...marco} pantalla="s-indicadores" paso={6}>
       <style>{alcance('.s-indicadores', CSS)}</style>
 
+      <p className="etiqueta-seccion">Paso 6 de 6 · Indicadores</p>
       <h1>Indicadores</h1>
       <p className="lead">Cifras agregadas de todos los casos, sin nombres ni usuarios.</p>
       <p className="aviso-escolar" role="note">
@@ -192,28 +193,31 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
 // y cada paso tiene un color de texto con contraste suficiente.
 const CSS = `
 /* Escala del mapa de calor, revisada con el validador de colores para cada modo */
-:root{--calor1:#86b6ef;--calor2:#3987e5;--calor3:#1c5cab;--calor4:#0d366b;
---tinta1:#172231;--tinta2:#0E141C;--tinta3:#FFFFFF;--tinta4:#FFFFFF}
-@media (prefers-color-scheme:dark){:root{--calor1:#256abf;--calor2:#3987e5;--calor3:#6da7ec;--calor4:#9ec5f4;
---tinta1:#FFFFFF;--tinta2:#0E141C;--tinta3:#0E141C;--tinta4:#0E141C}}
+:root{--calor1:#CFC5FF;--calor2:#9A82FF;--calor3:#5B3DF5;--calor4:#2E1C8C;
+--tinta1:#14142B;--tinta2:#14142B;--tinta3:#FFFFFF;--tinta4:#FFFFFF}
+@media (prefers-color-scheme:dark){:root{--calor1:#2B2170;--calor2:#5B3DF5;--calor3:#9A82FF;--calor4:#CFC5FF;
+--tinta1:#FFFFFF;--tinta2:#FFFFFF;--tinta3:#0A0D1C;--tinta4:#0A0D1C}}
+/* Texto sobre cada tono: 6:1 o más en los dos modos. El tono más claro lleva borde porque se parece al fondo. */
+.calor-1{box-shadow:inset 0 0 0 1px var(--line-strong)}
 .calor-1{background:var(--calor1);color:var(--tinta1)}
 .calor-2{background:var(--calor2);color:var(--tinta2)}
 .calor-3{background:var(--calor3);color:var(--tinta3)}
 .calor-4{background:var(--calor4);color:var(--tinta4)}
 
 .total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.total-numero{font:600 2.6rem/1 var(--serif);color:var(--ink)}
+.total-numero{font:800 clamp(2.8rem,2rem + 3vw,4rem)/1 var(--sans);letter-spacing:-.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .total-texto{color:var(--muted)}
+@media (prefers-color-scheme:dark){.total-numero{background-image:linear-gradient(135deg,#A996FF,#F07FC0)}}
 .nota,.vacio{margin:4px 0 14px}
 .vacio{color:var(--muted)}
 
-.mosaicos{display:grid;gap:4px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.mosaico{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:96px;padding:12px;border-radius:var(--radius-sm)}
+.mosaicos{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.mosaico{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:100px;padding:14px;border-radius:14px}
 .mosaico.cero,.mosaico.oculto{color:var(--ink)}
 .mosaico.cero{background:var(--surface-2);border:1px solid var(--line)}
 .mosaico.oculto,.muestra.oculto,.barra.sin-cifra{background:repeating-linear-gradient(45deg,var(--line) 0 6px,transparent 6px 12px);border:1px solid var(--line-strong)}
-.mosaico-nombre{font-weight:600;font-size:.92rem;line-height:1.3}
-.mosaico-cifra{font:600 1.35rem var(--serif)}
+.mosaico-nombre{font-weight:700;font-size:.92rem;line-height:1.3}
+.mosaico-cifra{font:800 1.5rem var(--sans);letter-spacing:-.02em}
 .mosaico.oculto .mosaico-cifra{font:600 .9rem var(--sans)}
 .leyenda{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.85rem;color:var(--muted)}
 .leyenda li{display:flex;align-items:center;gap:6px}
@@ -231,13 +235,14 @@ const CSS = `
 .barras{width:100%;border-collapse:collapse;font-size:.9rem}
 .barras th{text-align:left;font-weight:400;padding:6px 10px 6px 0;width:40%;vertical-align:middle}
 .barras .pista{padding:6px 0;vertical-align:middle}
-.barra{display:block;height:14px;min-width:2px;background:var(--blue);border-radius:0 4px 4px 0}
+.barra{display:block;height:14px;min-width:2px;background:var(--grad);border-radius:999px}
 .barra.sin-cifra{width:100%;height:12px;border-radius:2px}
 .barras .cifra{text-align:right;padding:6px 0 6px 10px;white-space:nowrap;font-weight:600;width:1%;font-variant-numeric:tabular-nums}
 .barras .nota-oculta{font-weight:400;color:var(--muted);font-size:.82rem}
 .barras tr:hover th,.barras tr:hover .cifra{color:var(--blue)}
 
-.oficiales{border-top:4px solid var(--blue)}
+.oficiales{position:relative;overflow:hidden}
+.oficiales::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--grad)}
 .tabla-desplazable{overflow-x:auto;margin:8px 0 12px;border:1px solid var(--line);border-radius:var(--radius-sm)}
 .tabla-oficial{width:100%;min-width:560px;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
 .tabla-oficial th,.tabla-oficial td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
