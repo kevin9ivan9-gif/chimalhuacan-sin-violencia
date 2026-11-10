@@ -52,6 +52,7 @@ export default function CuentaHTML({ cambiarPassword, ...marco }: Props) {
     <MarcoProceso {...marco} pantalla="s-cuenta">
       <style>{alcance('.s-cuenta', CSS)}</style>
 
+      <p className="etiqueta-seccion">Tu cuenta</p>
       <h1>Cambiar contraseña</h1>
       <p className="lead">Por tu seguridad, primero escribe tu contraseña actual.</p>
 
@@ -112,7 +113,8 @@ export default function CuentaHTML({ cambiarPassword, ...marco }: Props) {
 }
 
 const CSS = `
-.cuenta{max-width:460px;margin:8px 0 var(--space-7)}
+.cuenta{max-width:480px;margin:12px 0 var(--space-7);border-radius:24px;box-shadow:var(--shadow-2)}
+.cuenta .btn{width:100%}
 .mostrar{display:flex;gap:10px;align-items:center;margin:0 0 18px;font-size:.92rem;font-weight:400;cursor:pointer}
 .mostrar input{width:18px;height:18px}
 .cuenta .alert{margin:0 0 18px}
