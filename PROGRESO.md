@@ -37,6 +37,24 @@
   (no estaba en el proyecto). Ponerla en `URL_BOLETIN_PROTECCION_CIVIL`.
 - Líneas 911, 089, Línea de la Vida, Línea Sin Violencia y 079: el proyecto no tenía su fuente registrada.
 
+## Rediseño final (rama rediseno-final, sin mezclar con master)
+
+Sistema de diseño de la portada en todas las pantallas: Plus Jakarta Sans, acento violeta, degradado
+#5B3DF5 a #C2337F (texto blanco con contraste AA), tarjetas de 20px, botones redondeados, modo claro y oscuro.
+
+- [x] Corrección de capas encimadas (en master, 60c696e): el CSS de cada pantalla pasa por alcance.ts.
+- [x] Estilo base y marco del proceso (barra superior, banda con 911/089 y pasos, pie).
+- [x] Iniciar sesión y registro (marco-acceso).
+- [x] Detecte
+- [ ] Evalúe
+- [ ] Oriente
+- [ ] Canalice
+- [ ] Dé seguimiento
+- [ ] Panel de personal
+- [ ] Indicadores
+- [ ] Cambiar contraseña
+- [ ] Fuentes y avisos
+
 ## Pendiente
 
 1. Rediseño visual: portada nueva lista (estilo landing: hero oscuro con degradado violeta-magenta,

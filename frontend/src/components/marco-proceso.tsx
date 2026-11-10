@@ -155,11 +155,15 @@ const CSS = `
 .wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 16px}
 @media (min-width:720px){.wrap{padding:0 32px}}
 
-header.top{position:sticky;top:0;z-index:20;background:rgba(7,11,26,.92);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);
+/* La barra solo queda fija en pantallas anchas (una sola fila de 64px). En celular ocupa dos filas
+   y taparía el contenido, como el violentómetro fijo de Detecte. */
+header.top{position:relative;z-index:20;background:rgba(7,11,26,.92);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);
   border-bottom:1px solid rgba(255,255,255,.08);color:var(--hero-ink)}
 .top-fila{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;min-height:64px;padding-top:8px;padding-bottom:8px}
 .menu{display:flex;align-items:center;gap:2px;overflow-x:auto;max-width:100%;scrollbar-width:none}
-@media (max-width:899px){.menu{flex-basis:100%;margin:0 -8px;padding:2px 8px 4px}}
+@media (max-width:1099px){.menu{flex-basis:100%;margin:0 -8px;padding:2px 8px 4px}}
+@media (min-width:1100px){header.top{position:sticky;top:0}.top-fila{flex-wrap:nowrap}}
+.top .logo{flex:none;white-space:nowrap}
 .menu button{flex:none;min-height:40px;background:none;border:0;border-radius:999px;padding:8px 14px;font:600 .9rem var(--sans);color:var(--hero-muted);cursor:pointer;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
 .menu button:hover{background:rgba(255,255,255,.08);color:#fff}
 .menu .nombre{flex:none;display:inline-flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;color:var(--hero-ink);padding:0 6px 0 12px;border-left:1px solid rgba(255,255,255,.18);margin-left:6px;white-space:nowrap}

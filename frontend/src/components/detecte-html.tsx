@@ -101,6 +101,7 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
     <MarcoProceso {...marco} pantalla="s-detecte" paso={1}>
       <style>{alcance('.s-detecte', CSS)}</style>
 
+      <p className="etiqueta-seccion">Paso 1 de 6 · Detecte</p>
       <h1>Detecte señales de violencia</h1>
       <p className="lead">Responde con calma. Marca solo lo que has vivido o visto, y deja en blanco lo que no quieras contestar.</p>
       <p className="priv">Tus respuestas se guardan con tu usuario para poder darte seguimiento. En las estadísticas solo se usan cifras, sin nombres.</p>
@@ -254,12 +255,14 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
 const CSS = `
 .priv{font-size:.9rem;color:var(--muted);max-width:66ch;margin:0 0 var(--space-5)}
 .layout{display:grid;gap:var(--space-5);padding-bottom:var(--space-7)}
-.gauge{order:0;position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow-2)}
-@media (min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 260px;align-items:start}.gauge{order:2;top:16px;box-shadow:var(--shadow-1)}}
-.gauge h2{font-size:1.05rem;margin:0 0 10px}
+.gauge{order:0;position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-2)}
+.gauge::before{content:"";display:block;height:4px;margin:-14px -16px 12px;border-radius:var(--radius) var(--radius) 0 0;background:var(--grad)}
+@media (min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 280px;align-items:start}.gauge{order:2;top:16px;box-shadow:var(--shadow-1)}}
+@media (min-width:1100px){.gauge{top:88px}}
+.gauge h2{font-size:1.05rem;margin:0 0 12px}
 .niveles{list-style:none;margin:0;padding:0;display:flex;flex-direction:row-reverse;gap:6px}
 @media (min-width:900px){.niveles{flex-direction:column;gap:8px}}
-.niveles li{flex:1;border-left:6px solid var(--c);background:var(--surface-2);border-radius:6px;padding:6px 10px;font-size:.85rem;font-weight:600;color:var(--muted);transition:background-color .25s ease,color .25s ease}
+.niveles li{flex:1;border-left:6px solid var(--c);background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size:.85rem;font-weight:600;color:var(--muted);transition:background-color .25s ease,color .25s ease}
 .niveles li.on{background:var(--c);color:var(--surface)}
 .gtxt{font-size:.92rem;margin:10px 0 0;font-weight:600}
 .gnota{display:none;font-size:.82rem;color:var(--muted);margin:8px 0 0}
@@ -274,18 +277,18 @@ label.t{display:block;margin-bottom:6px}
 
 fieldset.grupo-nivel{border:0;border-left:5px solid var(--c);margin:0 0 var(--space-5);padding:2px 0 2px 14px;min-width:0}
 fieldset.grupo-nivel:last-child{margin-bottom:0}
-fieldset.grupo-nivel legend{padding:0;font-weight:600;margin-bottom:4px}
+fieldset.grupo-nivel legend{padding:0;font-weight:800;margin-bottom:6px}
 fieldset.grupo-nivel legend small{display:block;font-weight:400;color:var(--muted);font-size:.88rem}
-.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;margin:2px 0;border-radius:var(--radius-sm);cursor:pointer;line-height:1.45;font-weight:400;transition:background-color .15s ease}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin:6px 0;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;line-height:1.45;font-weight:400;transition:background-color .15s ease,border-color .15s ease}
 .chk:hover{background:var(--surface-2)}
-.chk:has(input:checked){background:var(--blue-soft)}
+.chk:has(input:checked){background:var(--blue-soft);border-color:var(--blue)}
 .chk input{width:20px;height:20px;margin:2px 0 0;flex:none}
 
 .preg{padding:16px 0;border-top:1px solid var(--line)}
 .preg:first-of-type{border-top:0;padding-top:0}
 .preg p{margin:0 0 10px}
 .preg .apoyo{margin:12px 0 0}
-.op{display:inline-flex;gap:8px;align-items:center;min-height:40px;margin:0 10px 6px 0;padding:6px 16px;border:1px solid var(--line-strong);border-radius:999px;cursor:pointer;font-weight:400;transition:background-color .15s ease,border-color .15s ease}
+.op{display:inline-flex;gap:8px;align-items:center;min-height:44px;margin:0 10px 8px 0;padding:8px 18px;border:1px solid var(--line-strong);border-radius:999px;cursor:pointer;font-weight:400;transition:background-color .15s ease,border-color .15s ease}
 .op:hover{background:var(--surface-2)}
 .op:has(input:checked){background:var(--blue-soft);border-color:var(--blue);font-weight:600}
 .op input{width:18px;height:18px;margin:0}
