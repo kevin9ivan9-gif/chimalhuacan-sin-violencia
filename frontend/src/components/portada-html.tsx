@@ -38,7 +38,10 @@ export default function PortadaHTML({ llamar }: Props) {
         <button type="button" className="btn sec" onClick={() => router.push('/registro')}>Registrarse</button>
       </div>
 
-      <p className="pie">Tus datos se usan solo para iniciar sesión y darte seguimiento.</p>
+      <p className="pie">
+        Tus datos se usan solo para iniciar sesión y darte seguimiento.{' '}
+        <button type="button" className="enlace" onClick={() => router.push('/fuentes')}>Fuentes y avisos</button>
+      </p>
     </MarcoAcceso>
   );
 }

@@ -3,29 +3,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'expo-router';
 
-import type { Canalizacion, DatoConFuente, DatosCanalice, Institucion, Resultado } from '@/lib/api';
+import type { Canalizacion, DatosCanalice, Institucion, Resultado } from '@/lib/api';
+import FichaInstitucion from './ficha-institucion';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
-
-const POR_VERIFICAR = 'POR VERIFICAR';
-
-// Muestra un dato de contacto con su fuente oficial, o que falta verificarlo.
-function Dato({ titulo, dato }: { titulo: string; dato: DatoConFuente }) {
-  const pendiente = dato.valor === POR_VERIFICAR;
-  return (
-    <div>
-      <dt>{titulo}</dt>
-      <dd className={pendiente ? 'pendiente' : undefined}>{dato.valor}</dd>
-      {dato.nota && <dd className="nota-dato">{dato.nota}</dd>}
-      {dato.url && (
-        <dd className="fuente-dato">
-          Fuente:{' '}
-          <a href={dato.url} target="_blank" rel="noopener noreferrer">{dato.fuente}</a>
-          , consultada el {dato.consultado}.
-        </dd>
-      )}
-    </div>
-  );
-}
 
 type Props = PropsMarco & {
   folio: string;
@@ -34,18 +14,15 @@ type Props = PropsMarco & {
   dom?: import('expo/dom').DOMProps;
 };
 
-function DatosDeContacto({ institucion, general }: { institucion: Institucion; general?: DatoConFuente }) {
+// Datos de la institución elegida, más el contacto general del municipio (que no la sustituye).
+function DatosDeContacto({ institucion, general, verFuentes }: { institucion: Institucion; general?: Institucion; verFuentes: () => void }) {
   return (
     <div className="contacto">
-      {institucion.nombre_oficial && <p className="oficial">{institucion.nombre_oficial}</p>}
-      <dl>
-        <Dato titulo="Teléfono" dato={institucion.telefono} />
-        <Dato titulo="Dirección" dato={institucion.direccion} />
-        <Dato titulo="Horario" dato={institucion.horario} />
-        {general && institucion.clave !== 'escuela' && (
-          <Dato titulo="Atención Ciudadana del Ayuntamiento" dato={general} />
-        )}
-      </dl>
+      <FichaInstitucion institucion={institucion} />
+      {general && institucion.clave !== 'escuela' && <FichaInstitucion institucion={general} />}
+      <p className="ver-fuentes">
+        <a href="/fuentes" onClick={(e) => { e.preventDefault(); verFuentes(); }}>Ver todas las fuentes y avisos</a>
+      </p>
     </div>
   );
 }
@@ -53,6 +30,7 @@ function DatosDeContacto({ institucion, general }: { institucion: Institucion; g
 export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }: Props) {
   const router = useRouter();
   const { llamar } = marco;
+  const verFuentes = () => router.push('/fuentes');
   const [datos, setDatos] = useState<DatosCanalice | null>(null);
   const [error, setError] = useState('');
   const [elegida, setElegida] = useState('');
@@ -141,7 +119,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
                 El folio {datos.folio} quedó registrado para <strong>{canalizacion.institucion.nombre}</strong>.
                 {' '}No se envió nada a ninguna institución real.
               </p>
-              <DatosDeContacto institucion={canalizacion.institucion} general={datos.atencion_ciudadana} />
+              <DatosDeContacto institucion={canalizacion.institucion} general={datos.atencion_ciudadana} verFuentes={verFuentes} />
               <p className="fecha">Fecha de registro: {canalizacion.fecha}</p>
               <div className="fin">
                 <button type="button" className="btn" onClick={() => router.replace(`/seguimiento?folio=${folio}`)}>
@@ -184,7 +162,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
                     </label>
                   ))}
                 </fieldset>
-                {institucionElegida && <DatosDeContacto institucion={institucionElegida} general={datos.atencion_ciudadana} />}
+                {institucionElegida && <DatosDeContacto institucion={institucionElegida} general={datos.atencion_ciudadana} verFuentes={verFuentes} />}
               </section>
 
               <section className="card">
@@ -245,14 +223,9 @@ fieldset.lista-instituciones legend{padding:0;margin-bottom:10px;font-weight:600
 .opcion em{font-style:normal;color:var(--blue);font-size:.85rem;font-weight:600}
 .opcion small{display:block;color:var(--muted);font-size:.88rem;margin-top:2px}
 .confirmar{border-style:dashed;border-color:var(--line-strong)}
-.contacto{margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface-2)}
-.contacto .oficial{margin:0 0 12px;font-weight:600}
-.contacto dl{display:grid;gap:16px;margin:0;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.contacto dt{font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
-.contacto dd{margin:2px 0 0;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}
-.contacto dd.pendiente{color:var(--muted)}
-.contacto dd.nota-dato,.contacto dd.fuente-dato{font-weight:400;font-size:.8rem;color:var(--muted);margin-top:4px}
-.contacto a{color:var(--blue)}
+.contacto{margin:0}
+.ver-fuentes{margin:12px 0 0;font-size:.9rem}
+.ver-fuentes a{color:var(--blue);font-weight:600}
 .acciones{margin-top:16px}
 .card .alert{margin-top:12px}
 .hecho{border-left:4px solid var(--ok)}

@@ -57,24 +57,30 @@ export type Orientacion = {
   recursos: { nombre: string; numero: string; marcar: string; texto: string }[];
 };
 
-// Un dato de contacto con su fuente oficial; valor es "POR VERIFICAR" si no se encontró.
-export type DatoConFuente = {
-  valor: string;
-  fuente: string | null;
-  url: string | null;
-  consultado: string;
-  nota: string | null;
-};
-
+// Una institución o línea de ayuda. Cada campo que no está publicado en la fuente dice "por verificar".
+// estado es "sitio oficial" si los datos salen de fuente_url, o "por verificar" si falta la fuente.
 export type Institucion = {
   clave: string;
   nombre: string;
-  atiende: string;
-  nombre_oficial: string | null;
-  telefono: DatoConFuente;
-  direccion: DatoConFuente;
-  horario: DatoConFuente;
-  pagina?: string;
+  atiende: string | null;
+  telefono: string;
+  direccion: string;
+  horario: string;
+  correo: string;
+  fuente: string | null;
+  fuente_url: string;
+  fecha_consulta: string;
+  estado: string;
+  nota: string | null;
+};
+
+export type FuentesYAvisos = {
+  fecha_consulta: string;
+  instituciones: Institucion[];
+  otros: Institucion[];
+  lineas: Institucion[];
+  fuentes: { nombre: string; url: string }[];
+  avisos: string[];
 };
 
 export type Canalizacion = {
@@ -92,7 +98,7 @@ export type DatosCanalice = {
   sugerida: Institucion;
   motivo: string;
   instituciones: Institucion[];
-  atencion_ciudadana: DatoConFuente;
+  atencion_ciudadana: Institucion;
   canalizacion: Canalizacion | null;
 };
 
@@ -205,6 +211,10 @@ export async function obtenerUsuario(): Promise<{ usuario?: string; rol?: string
 
 export function cerrarSesion(): Promise<void> {
   return borrarToken();
+}
+
+export function obtenerFuentes() {
+  return pedir<FuentesYAvisos>('/api/fuentes');
 }
 
 export function obtenerSeguimiento() {

@@ -3,6 +3,7 @@
 API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/registro          crea una cuenta y devuelve un token
     POST /api/iniciar-sesion    revisa usuario y contraseña y devuelve un token
+    GET  /api/fuentes           instituciones, líneas de ayuda, fuentes consultadas y avisos (pública)
     POST /api/cambiar-password  cambia la contraseña propia y devuelve un token nuevo
     GET  /api/yo                dice quién es el dueño del token
     GET  /api/detecte/opciones  roles, lugares, sobre, colonias, violentómetro y cuestionario
@@ -45,7 +46,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from conexion_bd import Conexion, leer_configuracion, sentencias_del_archivo
 from fuentes_oficiales import ESTADISTICAS_SESNSP, FUENTE_COLONIAS, LIMITES_COLONIAS
-from instituciones import ATENCION_CIUDADANA, INSTITUCION_POR_CLAVE, INSTITUCIONES
+from instituciones import ATENCION_CIUDADANA, INSTITUCION_POR_CLAVE, INSTITUCIONES, datos_fuentes
 from orientacion import construir_orientacion
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -543,6 +544,12 @@ def api_cambiar_password():
         db.execute("UPDATE usuarios SET password_hash = %s WHERE usuario = %s", (password_hash, g.usuario))
         db.commit()
     return jsonify(ok=True, token=crear_token(g.usuario, password_hash))
+
+
+@app.route("/api/fuentes")
+def api_fuentes():
+    """Datos de contacto con su fuente, fecha de consulta y estado. Es información pública: no pide token."""
+    return jsonify(ok=True, **datos_fuentes())
 
 
 @app.route("/api/yo")

@@ -1,0 +1,46 @@
+# Progreso — Chimalhuacán sin violencia (Centinela Digital)
+
+Última actualización: 10/11/2026
+
+## Hecho
+
+| Parte | Commit |
+|---|---|
+| Flask como API JSON, token, CORS, `.env` | `9a8b382` |
+| Portada, iniciar sesión y registro conectados a la API | `3e2194b` |
+| Detecte y Evalúe | `c3f9224`, `867eaea` |
+| Oriente y Canalice | `19f26a6` |
+| Dé seguimiento, rol de personal, bitácora y avisos | `8cbe0c6` |
+| Cambio de contraseña / sesión web en sessionStorage | `6c9bafd`, `473bc3c` |
+| Indicadores con mosaico por colonia y privacidad | `699d08d` |
+| Migración a MySQL (XAMPP) | `8bd70e5` |
+| Limpieza de rutas HTML viejas y plantilla de Expo | `be36b3e` |
+| Colonias oficiales de SEPOMEX con buscador | `0a43ea2` |
+| Mapa por colonia: se queda como mosaico (no hay límites oficiales) | `1fd2aa7` |
+| Estadísticas oficiales del SESNSP (municipio, con fuente y fecha) | `6401ac1` |
+| Primer rediseño visual (sistema de diseño compartido) | `71f8b17`, `95ddcc1`, `ec740c5` |
+| Instituciones con fuente, fecha y estado + pantalla «Fuentes y avisos» | (este commit) |
+
+## Instituciones (10/11/2026)
+
+- `backend/instituciones.py`: cada registro tiene `nombre, telefono, direccion, horario, correo,
+  fuente_url, fecha_consulta, estado` ("sitio oficial" o "por verificar").
+- Canalizables (claves sin cambio): escuela, dif, mujer, seguridad (C4), trabajo_social, proteccion_civil.
+- Otros contactos (solo se muestran): Procuraduría de Protección de NNA, Atención Ciudadana,
+  Ministerio Público y Centro de Justicia para las Mujeres.
+- Líneas: 911, 089, Línea de la Vida, Línea Sin Violencia, Línea de las Mujeres.
+- Nueva ruta pública `GET /api/fuentes` y pantalla `/fuentes` (enlace en la portada y en el pie del proceso).
+- Las reglas de `sugerir_institucion` no cambiaron.
+
+### Falta para pasar a "sitio oficial"
+- Protección Civil / Bomberos / Ambulancias: falta la URL del boletín municipal de mayo de 2026
+  (no estaba en el proyecto). Ponerla en `URL_BOLETIN_PROTECCION_CIVIL`.
+- Líneas 911, 089, Línea de la Vida, Línea Sin Violencia y 079: el proyecto no tenía su fuente registrada.
+
+## Pendiente
+
+1. Rediseño visual: primero la portada, esperar visto bueno, luego las demás pantallas.
+2. Cambiar la contraseña de admin y limpiar casos de prueba (con respaldo) antes de presentar.
+3. Despliegue: GitHub, Render (back-end), Netlify (front-end), MySQL en la nube, HTTPS.
+4. Contraseña de root en XAMPP (no urgente mientras sea local).
+5. Borrar `chimalhuacan.db` solo después del despliegue.

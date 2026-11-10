@@ -127,6 +127,7 @@ export default function MarcoProceso({ usuario, rol, paso, llamar, salir, cargar
       <footer className="pie-pagina">
         <div className="wrap">
           Proyecto escolar de demostración. Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.
+          {' '}<button type="button" className="enlace" onClick={() => router.push('/fuentes')}>Fuentes y avisos</button>
         </div>
       </footer>
     </div>
