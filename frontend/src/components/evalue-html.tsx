@@ -95,6 +95,7 @@ export default function EvalueHTML({ folio, cargarEvaluacion, ...marco }: Props)
     <MarcoProceso {...marco} pantalla="s-evalue" paso={2}>
       <style>{alcance('.s-evalue', CSS)}</style>
 
+      <p className="etiqueta-seccion">Paso 2 de 6 · Evalúe</p>
       <h1>Evaluación del nivel de riesgo</h1>
       <p className="lead">El sistema calcula el nivel con las respuestas que diste en Detecte.</p>
 
@@ -161,14 +162,22 @@ export default function EvalueHTML({ folio, cargarEvaluacion, ...marco }: Props)
 }
 
 const CSS = `
-.resultado{display:grid;gap:var(--space-4);align-items:center}
+/* Tarjeta del resultado oscura, como la vista de ejemplo de la portada. Dentro se redefinen los colores
+   para que el velocímetro (que usa --ink y --n1..--n4) se lea bien sobre fondo oscuro. */
+.resultado{display:grid;gap:var(--space-5);align-items:center;position:relative;isolation:isolate;overflow:hidden;
+  background:var(--hero);border-color:rgba(255,255,255,.14);color:var(--hero-ink);padding:clamp(22px,4vw,40px);
+  --ink:#F4F5FB;--muted:#B9BEDA;--n1:#4ED4A0;--n2:#FFC24B;--n3:#FF8A5B;--n4:#FF7A92}
+.resultado::before{content:"";position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(420px 260px at 0% 0%,rgba(91,61,245,.5),transparent 70%),
+  radial-gradient(380px 240px at 100% 100%,rgba(194,51,127,.4),transparent 70%)}
 @media (min-width:760px){.resultado{grid-template-columns:minmax(0,380px) 1fr}}
 .velocimetro{display:block;width:100%;max-width:380px;margin:0 auto}
-.resultado h2{font-size:1.5rem;margin:4px 0 6px}
+.resultado h2{font-size:clamp(1.5rem,1.2rem + 1.2vw,2.1rem);letter-spacing:-.025em;margin:6px 0 8px;color:#fff}
 .resultado p{margin:6px 0 0}
-.folio{margin:0;color:var(--muted);font-size:.85rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.folio{display:inline-block;margin:0;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 .resultado .nota{margin-top:12px}
-.motivos{margin:8px 0 0;padding-left:20px}
-.motivos li{margin:6px 0}
-.aviso-orientacion{margin:0;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:var(--radius-sm);background:var(--surface)}
+.motivos{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.motivos li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius-sm);background:var(--surface-2)}
+.motivos li::before{content:"";flex:none;width:8px;height:8px;margin-top:.55em;border-radius:50%;background:var(--grad)}
+.aviso-orientacion{margin:0;padding:14px 18px;border:1px solid var(--blue);border-radius:var(--radius-sm);background:var(--blue-soft)}
 `;

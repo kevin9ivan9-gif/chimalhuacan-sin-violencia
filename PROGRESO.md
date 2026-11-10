@@ -46,7 +46,7 @@ Sistema de diseño de la portada en todas las pantallas: Plus Jakarta Sans, acen
 - [x] Estilo base y marco del proceso (barra superior, banda con 911/089 y pasos, pie).
 - [x] Iniciar sesión y registro (marco-acceso).
 - [x] Detecte
-- [ ] Evalúe
+- [x] Evalúe
 - [ ] Oriente
 - [ ] Canalice
 - [ ] Dé seguimiento
