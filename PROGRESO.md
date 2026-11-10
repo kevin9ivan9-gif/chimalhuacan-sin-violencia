@@ -39,7 +39,9 @@
 
 ## Pendiente
 
-1. Rediseño visual: primero la portada, esperar visto bueno, luego las demás pantallas.
+1. Rediseño visual: portada nueva lista (estilo landing: hero oscuro con degradado violeta-magenta,
+   Plus Jakarta Sans, 6 pasos, principios, líneas de ayuda). Esperando visto bueno de Kevin para
+   aplicarlo a iniciar sesión, registro y las pantallas del proceso.
 2. Cambiar la contraseña de admin y limpiar casos de prueba (con respaldo) antes de presentar.
 3. Despliegue: GitHub, Render (back-end), Netlify (front-end), MySQL en la nube, HTTPS.
 4. Contraseña de root en XAMPP (no urgente mientras sea local).
