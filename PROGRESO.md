@@ -60,6 +60,19 @@ Probado en el navegador: computadora y celular (375 px), modo claro y oscuro, si
 lateral. Fuentes abierta desde la portada, desde Líneas de ayuda, desde el pie del proceso y recargando.
 Inicio y cierre de sesión. El formulario de Canalice se vio sin guardar nada (no se crearon casos).
 
+## Rediseño natural (rama rediseno-natural, a partir de rediseno-final)
+
+Meta: que no se vea hecho con IA. Papel crema con textura sutil, tinta cálida, verde azulado (#1E5A57)
+como color principal y terracota (#A4492D) de acento, colores de riesgo sobrios, Fraunces (títulos) y
+Figtree (texto), radios de 4-6px, líneas finas en vez de sombras, ilustraciones propias en SVG.
+Modo oscuro cálido (café). Todo el texto pasa AA en claro y oscuro.
+
+Por ahora vive en la clase .tema-natural de estilo-base.tsx; al aprobarse se pasa a :root y lo heredan todas.
+
+- [x] Portada (franja de 911 y 089 primero, textos con voz más cercana)
+- [x] Fuentes y avisos
+- [ ] Esperando visto bueno de Kevin para seguir con las demás pantallas
+
 ## Pendiente
 
 1. Revisar la rama rediseno-final y decidir si se mezcla con master.
