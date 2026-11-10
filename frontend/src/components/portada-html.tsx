@@ -3,57 +3,83 @@
 import { useRef, type RefObject } from 'react';
 import { useRouter } from 'expo-router';
 
+import { alcance } from './alcance';
 import EstiloBase from './estilo-base';
 import Logo from './logo';
-import { alcance } from './alcance';
 
 type Props = {
   llamar: (numero: string) => Promise<void>;
   dom?: import('expo/dom').DOMProps;
 };
 
-// Íconos de línea dibujados aquí mismo (sin imágenes externas). Usan currentColor.
-const ICONOS: Record<string, string> = {
-  detecte: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.35-4.35',
-  evalue: 'M4 19a8 8 0 1 1 16 0M12 19l4-6M4 19h16',
-  oriente: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm3.5 5.5-2 5-5 2 2-5 5-2Z',
-  canalice: 'M5 12h11M12 6l6 6-6 6',
-  seguimiento: 'M4 6h16M4 12h10M4 18h7M18 15l2 2 3-4',
-  indicadores: 'M5 20V11M11 20V5M17 20v-7M3 20h18',
-  candado: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z',
-  mano: 'M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z',
-  doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
-  tel: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z',
-};
-
-function Icono({ nombre }: { nombre: string }) {
-  return (
-    <svg className="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d={ICONOS[nombre]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 const PASOS = [
-  { icono: 'detecte', nombre: 'Detecte', texto: 'Responde el violentómetro y unas preguntas breves sobre lo que pasa.' },
-  { icono: 'evalue', nombre: 'Evalúe', texto: 'La página calcula un nivel de riesgo: bajo, medio, alto o alerta.' },
-  { icono: 'oriente', nombre: 'Oriente', texto: 'Recibe recomendaciones según tu caso y a quién le está pasando.' },
-  { icono: 'canalice', nombre: 'Canalice', texto: 'Se sugiere una institución. Tú decides si estás de acuerdo.' },
-  { icono: 'seguimiento', nombre: 'Dé seguimiento', texto: 'Consulta con tu folio en qué estado va tu caso y recibe avisos.' },
-  { icono: 'indicadores', nombre: 'Indicadores', texto: 'El personal ve cifras agregadas que protegen la privacidad.' },
-];
-
-const PRINCIPIOS = [
-  { icono: 'mano', titulo: 'Tú decides', texto: 'Ningún caso se canaliza sin que la persona lo confirme. Puedes decir que no y regresar después.' },
-  { icono: 'candado', titulo: 'Privacidad primero', texto: 'Las cifras de 1 a 4 casos se muestran como «menos de 5» para que nadie pueda ser identificado.' },
-  { icono: 'doc', titulo: 'Datos con fuente', texto: 'Cada teléfono y estadística muestra su fuente y la fecha de consulta. Lo que no está publicado dice «por verificar».' },
+  { nombre: 'Detecte', texto: 'Marca lo que has vivido o visto. Si una pregunta no te late, déjala en blanco.' },
+  { nombre: 'Evalúe', texto: 'Con tus respuestas calculamos un nivel: bajo, medio, alto o alerta.' },
+  { nombre: 'Oriente', texto: 'Te damos ideas concretas de qué hacer, según tu caso y a quién le está pasando.' },
+  { nombre: 'Canalice', texto: 'Te sugerimos una institución. Tú decides si sí o si no.' },
+  { nombre: 'Dé seguimiento', texto: 'Con tu folio ves en qué va tu caso y te avisamos si cambia.' },
+  { nombre: 'Indicadores', texto: 'El personal ve cifras generales de la comunidad, nunca nombres.' },
 ];
 
 const LINEAS = [
   { numero: '911', marcar: '911', nombre: 'Emergencias', texto: 'Si tú u otra persona están en peligro ahora.' },
-  { numero: '089', marcar: '089', nombre: 'Denuncia anónima', texto: 'Para denunciar sin dar tu nombre.' },
+  { numero: '089', marcar: '089', nombre: 'Denuncia anónima', texto: 'Para avisar de algo sin dar tu nombre.' },
   { numero: '800 911 2000', marcar: '8009112000', nombre: 'Línea de la Vida', texto: 'Para hablar con alguien y recibir orientación.' },
 ];
+
+// Ilustración principal: un camino que sube hacia una casa, con el escudo del logo. Trazo a mano, sin personas.
+function Camino() {
+  return (
+    <svg className="ilustracion" viewBox="0 0 360 300" aria-hidden="true" focusable="false">
+      <circle className="sol" cx="278" cy="62" r="26" />
+      <path className="cerro" d="M0 214 C60 186 104 176 160 188 C214 200 262 170 360 150" />
+      <path className="cerro tenue" d="M0 246 C80 228 150 232 214 242 C268 250 316 238 360 226" />
+      <path className="camino" d="M70 300 C92 268 150 262 168 240 C186 218 150 206 176 190 C196 178 222 182 236 170" />
+      <path className="camino-borde" d="M112 300 C132 274 182 268 196 244 C210 222 180 210 198 196 C212 186 232 188 244 176" />
+      <g className="casa">
+        <path d="M226 168 L246 150 L266 168" />
+        <path d="M230 165 V190 H262 V165" />
+        <path d="M242 190 V177 H250 V190" />
+      </g>
+      <g className="escudo" transform="translate(52 72)">
+        <path d="M30 2 L54 11 V30 C54 47 44 58 30 64 C16 58 6 47 6 30 V11 Z" />
+        <path className="corazon" d="M30 46 C21 39.5 17.5 35 17.5 30 C17.5 26.4 20.2 23.8 23.6 23.8 C26.2 23.8 28.4 25.3 30 27.6 C31.6 25.3 33.8 23.8 36.4 23.8 C39.8 23.8 42.5 26.4 42.5 30 C42.5 35 39 39.5 30 46 Z" />
+      </g>
+      <path className="pasto" d="M300 214 q3 -10 6 0 M310 210 q3 -12 6 0 M40 236 q3 -10 6 0 M50 233 q3 -12 6 0" />
+    </svg>
+  );
+}
+
+// Dibujos pequeños de trazo suave para "Lo que cuidamos"
+function Manos() {
+  return (
+    <svg className="dibujo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path d="M8 34 C8 46 18 54 32 54 C46 54 56 46 56 34" />
+      <path d="M8 34 C12 32 16 33 19 37 M56 34 C52 32 48 33 45 37" />
+      <path className="relleno" d="M32 40 C26 35.5 23.5 32.5 23.5 29.5 C23.5 27 25.4 25.2 27.7 25.2 C29.5 25.2 31 26.2 32 27.8 C33 26.2 34.5 25.2 36.3 25.2 C38.6 25.2 40.5 27 40.5 29.5 C40.5 32.5 38 35.5 32 40 Z" />
+    </svg>
+  );
+}
+
+function Escudo() {
+  return (
+    <svg className="dibujo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path d="M32 6 L52 14 V30 C52 44 43 53 32 58 C21 53 12 44 12 30 V14 Z" />
+      <path d="M24 31 L30 37 L41 25" />
+    </svg>
+  );
+}
+
+function Casa() {
+  return (
+    <svg className="dibujo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path d="M8 30 L32 10 L56 30" />
+      <path d="M14 26 V54 H50 V26" />
+      <path d="M27 54 V40 H37 V54" />
+      <path d="M41 20 V12 H47 V25" />
+    </svg>
+  );
+}
 
 export default function PortadaHTML({ llamar }: Props) {
   const router = useRouter();
@@ -64,17 +90,21 @@ export default function PortadaHTML({ llamar }: Props) {
     seccion.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <div className="portada">
+    <div className="portada tema-natural">
       <EstiloBase />
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      />
       <style>{alcance('.portada', CSS)}</style>
 
-      {/* Barra superior */}
+      {/* Lo primero que se ve: a quién llamar si hay peligro */}
+      <div className="urgente" role="region" aria-label="Emergencias">
+        <div className="contenedor urgente-fila">
+          <p><strong>¿Estás en peligro ahora?</strong> No esperes.</p>
+          <div className="urgente-botones">
+            <button type="button" className="tel tel-fuerte" onClick={() => llamar('911')}>Llamar al 911</button>
+            <button type="button" className="tel" onClick={() => llamar('089')}>Denuncia anónima 089</button>
+          </div>
+        </div>
+      </div>
+
       <header className="nav">
         <div className="contenedor nav-fila">
           <Logo />
@@ -84,178 +114,133 @@ export default function PortadaHTML({ llamar }: Props) {
             <button type="button" onClick={() => router.push('/fuentes')}>Fuentes</button>
           </nav>
           <div className="nav-acciones">
-            <button type="button" className="b b-fantasma" onClick={() => router.push('/iniciar-sesion')}>Iniciar sesión</button>
-            <button type="button" className="b b-claro" onClick={() => router.push('/registro')}>Crear cuenta</button>
+            <button type="button" className="nav-entrar" onClick={() => router.push('/iniciar-sesion')}>Entrar</button>
+            <button type="button" className="btn sec nav-cuenta" onClick={() => router.push('/registro')}>Crear cuenta</button>
           </div>
         </div>
       </header>
 
-      {/* Portada principal */}
-      <section className="hero">
-        <div className="hero-fondo" aria-hidden="true">
-          <span className="luz luz-1" />
-          <span className="luz luz-2" />
-          <span className="rejilla" />
-        </div>
-
-        <div className="contenedor hero-fila">
-          <div className="hero-texto">
-            <p className="insignia sube">
-              <span className="punto" aria-hidden="true" />
-              Proyecto escolar de demostración · CECyTEM
+      <main>
+        <section className="contenedor hero">
+          <div className="hero-texto entra">
+            <p className="etiqueta-seccion">Chimalhuacán · proyecto escolar</p>
+            <h1>Si algo no se siente bien, aquí puedes empezar a ponerlo en palabras.</h1>
+            <p className="lead">
+              Responde unas preguntas sobre lo que vives tú o lo que ves en alguien cercano.
+              Te decimos qué tan serio puede ser, qué puedes hacer y a dónde acudir.
             </p>
-            <h1 className="sube d1">
-              Detectar a tiempo <span className="degradado">también es cuidar.</span>
-            </h1>
-            <p className="hero-lead sube d2">
-              Una guía en 6 pasos para reconocer señales de violencia en Chimalhuacán, saber qué hacer
-              y dar seguimiento a cada caso.
-            </p>
-            <div className="hero-cta sube d3">
-              <button type="button" className="b b-principal b-grande" onClick={() => router.push('/registro')}>
-                Comenzar ahora <span aria-hidden="true">→</span>
-              </button>
-              <button type="button" className="b b-contorno b-grande" onClick={() => router.push('/iniciar-sesion')}>
-                Ya tengo cuenta
-              </button>
+            <div className="hero-acciones">
+              <button type="button" className="btn" onClick={() => router.push('/registro')}>Empezar ahora</button>
+              <button type="button" className="enlace" onClick={() => router.push('/iniciar-sesion')}>Ya tengo cuenta, entrar</button>
             </div>
-            <p className="hero-sos sube d4">
-              <span className="sos-icono" aria-hidden="true">!</span>
-              <span>
-                ¿Estás en peligro ahora? Llama al{' '}
-                <button type="button" className="enlace" onClick={() => llamar('911')}>911</button>
-                {' '}· Denuncia anónima al{' '}
-                <button type="button" className="enlace" onClick={() => llamar('089')}>089</button>
-              </span>
+            <p className="hero-nota">
+              Es un proyecto escolar de demostración: lo que escribas no llega a ninguna institución real.
             </p>
           </div>
+          <figure className="hero-dibujo">
+            <Camino />
+          </figure>
+        </section>
 
-          {/* Vista ilustrativa de la app: no son datos reales */}
-          <div className="hero-visual sube d2" aria-hidden="true">
-            <div className="tarjeta-app">
-              <div className="app-cabeza">
-                <span>Evalúe</span>
-                <span className="etiqueta-ej">Vista de ejemplo</span>
-              </div>
-              <svg className="medidor" viewBox="0 0 200 116">
-                <path d="M20 100 A80 80 0 0 1 56.4 33" className="arco a1" />
-                <path d="M62 29.4 A80 80 0 0 1 97 20" className="arco a2" />
-                <path d="M103 20 A80 80 0 0 1 138 29.4" className="arco a3" />
-                <path d="M143.6 33 A80 80 0 0 1 180 100" className="arco a4" />
-                <g className="aguja">
-                  <line x1="100" y1="100" x2="100" y2="38" />
-                  <circle cx="100" cy="100" r="7" />
-                </g>
-              </svg>
-              <p className="app-nivel">Nivel <strong>medio</strong></p>
-              <ol className="app-linea">
-                <li className="hecho">Recibido</li>
-                <li className="hecho">En revisión</li>
-                <li>Canalizado</li>
-              </ol>
+        <section className="seccion" ref={comoFunciona} aria-labelledby="t-pasos">
+          <div className="contenedor dos-columnas">
+            <div className="columna-intro">
+              <p className="etiqueta-seccion">Cómo funciona</p>
+              <h2 id="t-pasos">Seis pasos, a tu ritmo</h2>
+              <p>Puedes detenerte cuando quieras. Nada se manda a nadie sin que tú lo confirmes.</p>
             </div>
-            <div className="flotante f-1">
-              <Icono nombre="candado" />
-              <span>Cifras menores a 5 se ocultan</span>
-            </div>
-            <div className="flotante f-2">
-              <Icono nombre="mano" />
-              <span>Nada se canaliza sin tu permiso</span>
-            </div>
+            <ol className="pasos">
+              {PASOS.map((paso, i) => (
+                <li key={paso.nombre}>
+                  <span className="paso-num" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <h3>{paso.nombre}</h3>
+                    <p>{paso.texto}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Cómo funciona */}
-      <section className="seccion" ref={comoFunciona} aria-labelledby="t-pasos">
-        <div className="contenedor">
-          <p className="antetitulo">Cómo funciona</p>
-          <h2 id="t-pasos" className="titulo-seccion">Seis pasos, de la primera señal al seguimiento</h2>
-          <p className="sub-seccion">Cada paso te lleva al siguiente. Puedes detenerte cuando quieras.</p>
-          <ol className="pasos">
-            {PASOS.map((paso, i) => (
-              <li key={paso.nombre} className="paso">
-                <div className="paso-cabeza">
-                  <span className="paso-icono"><Icono nombre={paso.icono} /></span>
-                  <span className="paso-num">0{i + 1}</span>
-                </div>
-                <h3>{paso.nombre}</h3>
-                <p>{paso.texto}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Principios */}
-      <section className="seccion seccion-alterna" aria-labelledby="t-principios">
-        <div className="contenedor principios">
-          <div className="principios-intro">
-            <p className="antetitulo">Lo que cuidamos</p>
-            <h2 id="t-principios" className="titulo-seccion">Hecha con respeto por las personas</h2>
-            <p className="sub-seccion">
-              Hablar de violencia no es fácil. Por eso la página pide solo lo necesario y te deja decidir en cada paso.
-            </p>
-          </div>
-          <div className="principios-lista">
-            {PRINCIPIOS.map((p) => (
-              <article key={p.titulo} className="principio">
-                <span className="principio-icono"><Icono nombre={p.icono} /></span>
+        <section className="seccion seccion-papel" aria-labelledby="t-cuidamos">
+          <div className="contenedor cuidamos">
+            <div className="cuidamos-intro">
+              <p className="etiqueta-seccion">Lo que cuidamos</p>
+              <h2 id="t-cuidamos">Hablar de esto no es fácil</h2>
+              <p>Por eso pedimos solo lo necesario y te dejamos decidir en cada paso.</p>
+            </div>
+            <div className="cuidamos-lista">
+              <div className="cuidado">
+                <Manos />
                 <div>
-                  <h3>{p.titulo}</h3>
-                  <p>{p.texto}</p>
+                  <h3>Tú decides</h3>
+                  <p>Nada se canaliza sin tu permiso. Puedes decir que no y volver después.</p>
                 </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Líneas de ayuda */}
-      <section className="seccion" ref={lineas} aria-labelledby="t-lineas">
-        <div className="contenedor">
-          <p className="antetitulo">Líneas de ayuda</p>
-          <h2 id="t-lineas" className="titulo-seccion">Si necesitas ayuda ahora, no esperes</h2>
-          <div className="lineas">
-            {LINEAS.map((l) => (
-              <button type="button" key={l.marcar} className="linea" onClick={() => llamar(l.marcar)}>
-                <span className="linea-icono"><Icono nombre="tel" /></span>
-                <span className="linea-texto">
-                  <span className="linea-nombre">{l.nombre}</span>
-                  <span className="linea-numero">{l.numero}</span>
-                  <span className="linea-desc">{l.texto}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-          <p className="nota-lineas">
-            Los teléfonos pueden cambiar; verifica antes de usarlos.{' '}
-            <button type="button" className="enlace" onClick={() => router.push('/fuentes')}>Ver fuentes y avisos</button>
-          </p>
-        </div>
-      </section>
-
-      {/* Llamado final */}
-      <section className="seccion seccion-final">
-        <div className="contenedor">
-          <div className="final">
-            <div className="final-fondo" aria-hidden="true" />
-            <h2>¿Notaste algo que te preocupa?</h2>
-            <p>Crea tu cuenta en un minuto y empieza por el paso 1. Tus datos se usan solo para iniciar sesión y darte seguimiento.</p>
-            <div className="hero-cta">
-              <button type="button" className="b b-claro b-grande" onClick={() => router.push('/registro')}>Crear cuenta</button>
-              <button type="button" className="b b-contorno b-grande" onClick={() => router.push('/iniciar-sesion')}>Iniciar sesión</button>
+              </div>
+              <div className="cuidado">
+                <Escudo />
+                <div>
+                  <h3>Tu privacidad va primero</h3>
+                  <p>Si en una colonia hay de 1 a 4 casos, solo se muestra «menos de 5», para que nadie pueda saber quién eres.</p>
+                </div>
+              </div>
+              <div className="cuidado">
+                <Casa />
+                <div>
+                  <h3>Datos con fuente</h3>
+                  <p>Cada teléfono dice de dónde salió y cuándo lo revisamos. Lo que no encontramos publicado dice «por verificar».</p>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section className="seccion" ref={lineas} aria-labelledby="t-lineas">
+          <div className="contenedor dos-columnas">
+            <div className="columna-intro">
+              <p className="etiqueta-seccion">Líneas de ayuda</p>
+              <h2 id="t-lineas">Si necesitas hablar con alguien hoy</h2>
+              <p>
+                Los teléfonos pueden cambiar; verifica antes de usarlos.{' '}
+                <button type="button" className="enlace" onClick={() => router.push('/fuentes')}>Ver fuentes y avisos</button>
+              </p>
+            </div>
+            <ul className="lineas">
+              {LINEAS.map((l) => (
+                <li key={l.marcar}>
+                  <div>
+                    <h3>{l.nombre}</h3>
+                    <p>{l.texto}</p>
+                  </div>
+                  <button type="button" className="tel-linea" onClick={() => llamar(l.marcar)} aria-label={`Llamar a ${l.nombre}, ${l.numero}`}>
+                    {l.numero}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="seccion cierre">
+          <div className="contenedor">
+            <h2>Cuando quieras, empieza por el paso 1.</h2>
+            <p>Crear tu cuenta toma un minuto. Usamos tus datos solo para que entres y veas cómo va tu caso.</p>
+            <div className="hero-acciones">
+              <button type="button" className="btn" onClick={() => router.push('/registro')}>Crear cuenta</button>
+              <button type="button" className="enlace" onClick={() => router.push('/iniciar-sesion')}>Ya tengo cuenta, entrar</button>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <footer className="pie">
         <div className="contenedor pie-fila">
           <Logo />
           <p>
-            <strong>Proyecto escolar de demostración.</strong> Los casos no llegan a ninguna institución real.
-            Si estás en peligro, llama al 911. CECyTEM · Técnico en Programación · Grupo 512.
+            Proyecto escolar de demostración del CECyTEM, Técnico en Programación, grupo 512.
+            Los casos no llegan a ninguna institución real. Si estás en peligro, llama al 911.{' '}
+            <button type="button" className="enlace" onClick={() => router.push('/fuentes')}>Fuentes y avisos</button>
           </p>
         </div>
       </footer>
@@ -264,156 +249,103 @@ export default function PortadaHTML({ llamar }: Props) {
 }
 
 const CSS = `
-.portada{
-  --font:"Plus Jakarta Sans",var(--sans);
-  --noche:#070B1A;--noche-2:#0E1430;--tinta-h:#F4F5FB;--tenue-h:#B9BEDA;
-  --violeta:#7C5CFF;--magenta:#E0479E;--ambar:#FFB547;
-  --acento:#5536E0;--acento-suave:#EEEAFE;
-  height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;
-  background:var(--bg);color:var(--ink);font-family:var(--font)}
-@media (prefers-color-scheme:dark){.portada{--acento:#A996FF;--acento-suave:#1E1840}}
-.portada h1,.portada h2,.portada h3{font-family:var(--font)}
-.contenedor{width:100%;max-width:1180px;margin:0 auto;padding:0 16px}
-@media (min-width:720px){.contenedor{padding:0 32px}}
-.icono{width:22px;height:22px;flex:none}
+.portada{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
+.contenedor{width:100%;max-width:var(--ancho-pagina);margin:0 auto;padding:0 20px}
+@media (min-width:760px){.contenedor{padding:0 40px}}
+.logo{color:var(--tinta)}
+.logo-lema{font-family:var(--letra-titulo);font-weight:600;font-size:1.2rem;letter-spacing:0}
+.logo-lugar{color:var(--tinta-suave);opacity:1}
 
-/* Botones propios de la portada */
-.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid transparent;
-  font:700 .95rem/1 var(--font);cursor:pointer;white-space:nowrap;transition:transform .15s ease,box-shadow .2s ease,background-color .2s ease,border-color .2s ease}
-.b:active{transform:translateY(1px)}
-.b-grande{min-height:54px;padding:14px 26px;font-size:1.02rem}
-.b-principal{color:#fff;background:var(--grad);box-shadow:0 10px 30px -8px rgba(124,92,255,.65)}
-.b-principal:hover{box-shadow:0 14px 38px -8px rgba(224,71,158,.7);transform:translateY(-1px)}
-.b-principal span{transition:transform .2s ease}
-.b-principal:hover span{transform:translateX(3px)}
-.b-contorno{color:var(--tinta-h);border-color:rgba(244,245,251,.35);background:rgba(255,255,255,.04)}
-.b-contorno:hover{border-color:rgba(244,245,251,.7);background:rgba(255,255,255,.09)}
-.b-claro{color:var(--noche);background:#fff}
-.b-claro:hover{background:#ECEBFF}
-.b-fantasma{color:var(--tinta-h);background:none}
-.b-fantasma:hover{background:rgba(255,255,255,.08)}
+/* Emergencias: la franja más visible de la página */
+.urgente{background:var(--acento-suave);border-bottom:1px solid var(--linea)}
+.urgente-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding-top:12px;padding-bottom:12px}
+.urgente p{margin:0;font-size:1rem}
+.urgente-botones{display:flex;flex-wrap:wrap;gap:8px}
+.tel{min-height:44px;padding:8px 16px;border-radius:var(--radio);border:1.5px solid var(--acento);background:transparent;color:var(--acento);
+  font:700 1rem/1.2 var(--letra-texto);cursor:pointer;transition:background-color .15s ease}
+.tel:hover{background:var(--superficie)}
+.tel-fuerte{background:var(--acento);color:var(--sobre-acento)}
+.tel-fuerte:hover{background:var(--acento);filter:brightness(.92)}
+@media (max-width:519px){.urgente-botones{width:100%}.tel{flex:1 1 140px;min-height:48px}}
 
-/* Barra superior */
-.nav{position:sticky;top:0;z-index:20;background:rgba(7,11,26,.72);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);
-  border-bottom:1px solid rgba(255,255,255,.08);color:var(--tinta-h)}
-.nav-fila{display:flex;align-items:center;gap:16px;min-height:68px}
-.nav .logo-lema{font-family:var(--font);font-weight:800}
-.nav-enlaces{display:none;gap:4px;margin:0 auto}
-.nav-enlaces button{background:none;border:0;color:var(--tenue-h);font:600 .92rem var(--font);padding:8px 12px;border-radius:8px;cursor:pointer}
-.nav-enlaces button:hover{color:#fff;background:rgba(255,255,255,.06)}
-.nav-acciones{display:flex;gap:6px;margin-left:auto}
-@media (min-width:900px){.nav-enlaces{display:flex}.nav-acciones{margin-left:0}}
-@media (max-width:479px){.nav-acciones .b-fantasma{display:none}.nav-acciones .b{min-height:40px;padding:8px 14px;font-size:.88rem}}
+/* Barra de navegación sencilla, con línea fina */
+.nav{border-bottom:1px solid var(--linea)}
+.nav-fila{display:flex;align-items:center;gap:16px;min-height:72px}
+.nav-enlaces{display:none;gap:4px;margin-left:auto}
+.nav-enlaces button,.nav-entrar{background:none;border:0;padding:8px 10px;font:500 .98rem var(--letra-texto);color:var(--tinta);cursor:pointer;border-radius:var(--radio-chico)}
+.nav-enlaces button:hover,.nav-entrar:hover{text-decoration:underline;text-underline-offset:4px}
+.nav-acciones{display:flex;align-items:center;gap:8px;margin-left:auto}
+.nav-cuenta{min-height:44px;padding:8px 16px;font-size:.95rem}
+@media (min-width:900px){.nav-enlaces{display:flex}.nav-acciones{margin-left:16px;padding-left:16px;border-left:1px solid var(--linea)}}
+@media (max-width:399px){.nav-cuenta{display:none}}
 
-/* Hero */
-.hero{position:relative;isolation:isolate;overflow:hidden;background:var(--noche);color:var(--tinta-h);margin-top:-69px;padding:calc(69px + 48px) 0 72px}
-@media (min-width:960px){.hero{padding:calc(69px + 88px) 0 112px}}
-.hero-fondo{position:absolute;inset:0;z-index:-1}
-.luz{position:absolute;border-radius:50%;filter:blur(80px);opacity:.55}
-.luz-1{width:620px;height:620px;left:-160px;top:-200px;background:radial-gradient(circle,#5B3DF5,transparent 65%);animation:flotar 14s ease-in-out infinite}
-.luz-2{width:560px;height:560px;right:-180px;bottom:-260px;background:radial-gradient(circle,#C2337F,transparent 65%);animation:flotar 18s ease-in-out infinite reverse}
-.rejilla{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
-  background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse 80% 70% at 50% 40%,#000 30%,transparent 80%)}
-.hero-fila{display:grid;gap:56px;align-items:center}
-@media (min-width:960px){.hero-fila{grid-template-columns:1.1fr .9fr;gap:48px}}
-.insignia{display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;padding:6px 14px 6px 10px;border-radius:999px;font-size:.82rem;font-weight:600;color:var(--tinta-h);
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
-.punto{width:8px;height:8px;border-radius:50%;background:var(--ambar);box-shadow:0 0 0 4px rgba(255,181,71,.2)}
-.hero h1{font:800 clamp(2.4rem,1.3rem + 4.6vw,4.6rem)/1.02 var(--font);letter-spacing:-.035em;margin:0 0 22px;color:#fff;max-width:13ch;text-wrap:balance}
-.degradado{background:linear-gradient(100deg,#B3A3FF 0%,#F07FC0 55%,#FFC871 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero-lead{font-size:clamp(1.05rem,1rem + .35vw,1.25rem);line-height:1.6;color:var(--tenue-h);max-width:50ch;margin:0 0 32px}
-.hero-cta{display:flex;flex-wrap:wrap;gap:12px}
-@media (max-width:479px){.hero-cta .b{flex:1 1 100%}}
-.hero-sos{display:flex;align-items:center;gap:12px;margin:32px 0 0;padding:12px 16px;max-width:520px;border-radius:14px;font-size:.95rem;
-  background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.35);color:var(--tinta-h)}
-.hero-sos .enlace{color:var(--ambar);font-weight:800}
-.sos-icono{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ambar);color:var(--noche);font-weight:800}
+/* Portada principal: texto a la izquierda, dibujo a la derecha, columnas distintas */
+.hero{display:grid;gap:32px;padding-top:56px;padding-bottom:72px;align-items:center}
+@media (min-width:900px){.hero{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px;padding-top:88px;padding-bottom:104px}}
+.hero h1{max-width:20ch}
+.hero-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin:28px 0 0}
+.hero-acciones .enlace{font-size:1rem;font-weight:600}
+@media (max-width:519px){.hero-acciones .btn{width:100%}}
+.hero-nota{margin:24px 0 0;font-size:.92rem;color:var(--tinta-suave);padding-left:14px;border-left:2px solid var(--linea-fuerte)}
+.hero-dibujo{margin:0;max-width:420px;justify-self:center;width:100%}
+@media (max-width:899px){.hero-dibujo{max-width:260px;justify-self:start}}
+.ilustracion{display:block;width:100%;height:auto;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ilustracion .sol{fill:var(--acento-suave);stroke:var(--acento);stroke-width:1.5}
+.ilustracion .cerro{stroke:var(--tinta-suave);stroke-width:1.6}
+.ilustracion .cerro.tenue{stroke:var(--linea-fuerte);stroke-width:1.3}
+.ilustracion .camino,.ilustracion .camino-borde{stroke:var(--principal);stroke-width:1.8}
+.ilustracion .camino-borde{stroke-dasharray:2 7}
+.ilustracion .casa path{stroke:var(--tinta);stroke-width:1.8}
+.ilustracion .escudo path{stroke:var(--principal);stroke-width:2}
+.ilustracion .escudo .corazon{fill:var(--acento);stroke:none}
+.ilustracion .pasto{stroke:var(--principal);stroke-width:1.4}
 
-/* Vista ilustrativa */
-.hero-visual{position:relative;max-width:420px;width:100%;margin:0 auto;padding:36px 0 52px}
-.tarjeta-app{position:relative;border-radius:24px;padding:22px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
-  border:1px solid rgba(255,255,255,.16);box-shadow:0 40px 80px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.app-cabeza{display:flex;justify-content:space-between;align-items:center;font-weight:700}
-.etiqueta-ej{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tenue-h);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:3px 9px}
-.medidor{display:block;width:100%;margin:18px 0 4px}
-.arco{fill:none;stroke-width:14;stroke-linecap:round}
-.a1{stroke:#4ED4A0}.a2{stroke:#FFC24B}.a3{stroke:#FF8A5B}.a4{stroke:#FF5C7A}
-.aguja{transform-origin:100px 100px;animation:aguja 2.6s cubic-bezier(.3,1.4,.5,1) .3s both}
-.aguja line{stroke:#fff;stroke-width:4;stroke-linecap:round}
-.aguja circle{fill:#fff}
-.app-nivel{text-align:center;margin:0 0 18px;color:var(--tenue-h)}
-.app-nivel strong{color:#FFC24B;font-weight:800}
-.app-linea{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.12);display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--tenue-h)}
-.app-linea li{display:flex;align-items:center;gap:6px}
-.app-linea li::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
-.app-linea li.hecho{color:#fff}
-.app-linea li.hecho::before{background:var(--violeta);border-color:var(--violeta)}
-.flotante{position:absolute;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;font-size:.82rem;font-weight:600;max-width:230px;
-  color:var(--noche);background:#fff;box-shadow:0 18px 40px -16px rgba(0,0,0,.6)}
-.flotante .icono{color:#5536E0}
-.f-1{left:-14px;top:0;animation:vaiven 6s ease-in-out infinite}
-.f-2{right:-10px;bottom:0;animation:vaiven 7s ease-in-out 1s infinite}
-@media (max-width:479px){.f-1{left:0}.f-2{right:0}}
+/* Secciones: ritmo distinto, divisores finos en vez de tarjetas */
+.seccion{padding:64px 0;border-top:1px solid var(--linea)}
+@media (min-width:900px){.seccion{padding:88px 0}}
+.seccion-papel{background:var(--papel-2)}
+.dos-columnas{display:grid;gap:32px}
+@media (min-width:900px){.dos-columnas{grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:72px;align-items:start}}
+.columna-intro p{color:var(--tinta-suave)}
+.columna-intro .enlace{font-weight:600}
 
-/* Secciones */
-.seccion{padding:80px 0}
-@media (min-width:960px){.seccion{padding:112px 0}}
-.seccion-alterna{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.antetitulo{margin:0 0 12px;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acento)}
-.titulo-seccion{font:800 clamp(1.8rem,1.2rem + 2.2vw,2.9rem)/1.1 var(--font);letter-spacing:-.025em;margin:0 0 14px;max-width:22ch;text-wrap:balance}
-.sub-seccion{font-size:1.08rem;color:var(--muted);max-width:56ch;margin:0}
+.pasos{list-style:none;margin:0;padding:0;border-top:1px solid var(--linea)}
+.pasos li{display:grid;grid-template-columns:44px 1fr;gap:8px 16px;padding:20px 0;border-bottom:1px solid var(--linea)}
+.paso-num{font:500 1.6rem/1.1 var(--letra-titulo);color:var(--acento)}
+.pasos h3{margin:2px 0 4px}
+.pasos p{margin:0;color:var(--tinta-suave)}
 
-.pasos{list-style:none;margin:48px 0 0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.paso{position:relative;padding:24px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1);
-  transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
-.paso:hover{transform:translateY(-4px);box-shadow:0 24px 48px -24px rgba(85,54,224,.35);border-color:var(--acento)}
-.paso-cabeza{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
-.paso-icono{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;color:var(--acento);background:var(--acento-suave)}
-.paso-num{font-size:2rem;font-weight:800;letter-spacing:-.04em;color:var(--line-strong);opacity:.5}
-.paso h3{font-size:1.2rem;font-weight:800;margin:0 0 6px}
-.paso p{margin:0;color:var(--muted);line-height:1.55}
+.cuidamos{display:grid;gap:36px}
+@media (min-width:900px){.cuidamos{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:72px}}
+.cuidamos-intro{align-self:start}
+@media (min-width:900px){.cuidamos-intro{padding-top:8px}}
+.cuidamos-intro p{color:var(--tinta-suave);font-size:1.08rem}
+.cuidamos-lista{display:grid;gap:0}
+.cuidado{display:grid;grid-template-columns:56px 1fr;gap:18px;padding:22px 0;border-bottom:1px solid var(--linea)}
+.cuidado:first-child{padding-top:0}
+.cuidado:last-child{border-bottom:0;padding-bottom:0}
+.cuidado p{margin:0;color:var(--tinta-suave)}
+.dibujo{width:56px;height:56px;fill:none;stroke:var(--principal);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dibujo .relleno{fill:var(--acento);stroke:none}
 
-.principios{display:grid;gap:40px}
-@media (min-width:960px){.principios{grid-template-columns:.9fr 1.1fr;gap:64px;align-items:center}}
-.principios-lista{display:grid;gap:14px}
-.principio{display:flex;gap:18px;padding:22px;border-radius:20px;background:var(--bg);border:1px solid var(--line)}
-.principio-icono{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff;background:var(--grad)}
-.principio h3{font-size:1.1rem;font-weight:800;margin:2px 0 4px}
-.principio p{margin:0;color:var(--muted)}
+.lineas{list-style:none;margin:0;padding:0;border-top:1px solid var(--linea)}
+.lineas li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:20px 0;border-bottom:1px solid var(--linea)}
+.lineas h3{margin:0 0 2px}
+.lineas p{margin:0;color:var(--tinta-suave)}
+.tel-linea{min-height:52px;min-width:150px;padding:10px 18px;border-radius:var(--radio);border:1.5px solid var(--principal);background:var(--superficie);
+  color:var(--principal);font:600 1.3rem/1.1 var(--letra-titulo);cursor:pointer;transition:background-color .15s ease}
+.tel-linea:hover{background:var(--principal-suave)}
+.lineas li:first-child .tel-linea{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
+@media (max-width:519px){.tel-linea{width:100%}}
 
-.lineas{display:grid;gap:14px;margin-top:40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
-.linea{display:flex;gap:16px;align-items:flex-start;text-align:left;padding:22px;border-radius:20px;cursor:pointer;font:inherit;color:var(--ink);
-  background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-1);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
-.linea:hover{transform:translateY(-3px);border-color:var(--acento);box-shadow:0 20px 40px -24px rgba(85,54,224,.4)}
-.linea:first-child{background:linear-gradient(135deg,#2B1C70,#6A1D4F);color:#fff;border-color:transparent}
-.linea:first-child .linea-desc,.linea:first-child .linea-nombre{color:var(--tenue-h)}
-.linea:first-child .linea-icono{background:var(--ambar);color:var(--noche)}
-.linea-icono{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--acento);background:var(--acento-suave)}
-.linea-texto{display:grid;gap:2px}
-.linea-nombre{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.linea-numero{font-size:1.7rem;font-weight:800;letter-spacing:-.02em}
-.linea-desc{font-size:.92rem;color:var(--muted)}
-.nota-lineas{margin:20px 0 0;color:var(--muted);font-size:.92rem}
-.nota-lineas .enlace{color:var(--acento)}
+.cierre h2{max-width:24ch}
+.cierre p{color:var(--tinta-suave)}
 
-.seccion-final{padding-top:0}
-.final{position:relative;isolation:isolate;overflow:hidden;border-radius:28px;padding:clamp(36px,6vw,72px);text-align:center;color:#fff;background:var(--noche)}
-.final-fondo{position:absolute;inset:0;z-index:-1;background:radial-gradient(600px 300px at 15% 0%,rgba(124,92,255,.55),transparent 70%),radial-gradient(600px 320px at 90% 100%,rgba(224,71,158,.45),transparent 70%)}
-.final h2{font:800 clamp(1.8rem,1.2rem + 2.4vw,3rem)/1.1 var(--font);letter-spacing:-.025em;color:#fff;margin:0 auto 14px;max-width:20ch}
-.final p{color:var(--tenue-h);max-width:52ch;margin:0 auto 28px;font-size:1.05rem}
-.final .hero-cta{justify-content:center}
-
-.pie{border-top:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.88rem}
-.pie-fila{display:flex;flex-wrap:wrap;align-items:center;gap:16px 32px;padding-top:28px;padding-bottom:28px}
-.pie .logo{color:var(--ink)}
+.pie{border-top:1px solid var(--linea);font-size:.92rem;color:var(--tinta-suave)}
+.pie-fila{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 40px;padding-top:28px;padding-bottom:36px}
 .pie p{margin:0;flex:1;min-width:240px}
 
-/* Entrada y movimiento */
-.sube{animation:subir .7s cubic-bezier(.2,.7,.2,1) both}
-.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
-/* Solo se desplaza: el contenido nunca queda transparente aunque la animación se pause */
-@keyframes subir{from{transform:translateY(18px)}to{transform:none}}
-@keyframes flotar{50%{transform:translate(40px,30px) scale(1.08)}}
-@keyframes vaiven{50%{transform:translateY(-8px)}}
-@keyframes aguja{from{transform:rotate(-80deg)}to{transform:rotate(-22deg)}}
+/* Una sola animación suave al entrar; se desactiva con "reducir movimiento" (ver estilo-base) */
+.entra{animation:entrar .5s ease-out both}
+@keyframes entrar{from{transform:translateY(8px)}to{transform:none}}
 `;
