@@ -62,16 +62,18 @@ Inicio y cierre de sesión. El formulario de Canalice se vio sin guardar nada (n
 
 ## Rediseño natural (rama rediseno-natural, a partir de rediseno-final)
 
-Meta: que no se vea hecho con IA. Papel crema con textura sutil, tinta cálida, verde azulado (#1E5A57)
-como color principal y terracota (#A4492D) de acento, colores de riesgo sobrios, Fraunces (títulos) y
-Figtree (texto), radios de 4-6px, líneas finas en vez de sombras, ilustraciones propias en SVG.
-Modo oscuro cálido (café). Todo el texto pasa AA en claro y oscuro.
+Toda la app usa el diseño de la página de inicio en modo oscuro cálido (21/11/2026):
+fondo café casi negro con textura, títulos Fraunces en crema, texto Figtree en crema tenue, etiquetas coral
+en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alertas y el 911. Todo pasa AA.
 
-Por ahora vive en la clase .tema-natural de estilo-base.tsx; al aprobarse se pasa a :root y lo heredan todas.
-
-- [x] Portada (franja de 911 y 089 primero, textos con voz más cercana)
-- [x] Fuentes y avisos
-- [ ] Esperando visto bueno de Kevin para seguir con las demás pantallas
+- Tema único en estilo-base.tsx (:root). Los nombres del tema anterior apuntan al nuevo.
+- barra-superior.tsx: franja de emergencia (911 / 089) y barra con el logo, fijas en TODAS las pantallas.
+- ilustraciones.tsx: dibujos de línea fina compartidos (camino, puerta, libreta, brújula, puente,
+  sendero, gráfica, llave, portapapeles) e iconos de los niveles del violentómetro.
+- Formularios propios: campos oscuros, foco verde agua, flecha de select, casillas y opciones dibujadas.
+- Evalúe: violentómetro vertical interactivo (3 franjas, marcador animado, explicación de cada conducta
+  al pasar el cursor, tocar o usar el teclado, y botones según el nivel). La lógica de Evalúe no cambió.
+- Probado en 360 px, 768 px, 1024 px y 1280 px; sin desplazamiento lateral ni errores en consola.
 
 ## Pendiente
 
