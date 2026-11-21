@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 
 import type { FuentesYAvisos, Resultado } from '@/lib/api';
+import BarraSuperior from './barra-superior';
 import EstiloBase from './estilo-base';
+import { Libreta } from './ilustraciones';
 import FichaInstitucion from './ficha-institucion';
 import Logo from './logo';
 import { alcance } from './alcance';
@@ -35,29 +37,16 @@ export default function FuentesHTML({ cargarDatos, llamar }: Props) {
   const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <div className="p-fuentes tema-natural">
+    <div className="p-fuentes">
       <EstiloBase />
       <style>{alcance('.p-fuentes', CSS)}</style>
 
-      {/* Igual que en la portada: a quién llamar va primero */}
-      <div className="urgente" role="region" aria-label="Emergencias">
-        <div className="contenedor urgente-fila">
-          <p><strong>¿Estás en peligro ahora?</strong> No esperes.</p>
-          <div className="urgente-botones">
-            <button type="button" className="tel tel-fuerte" onClick={() => llamar('911')}>Llamar al 911</button>
-            <button type="button" className="tel" onClick={() => llamar('089')}>Denuncia anónima 089</button>
-          </div>
-        </div>
-      </div>
-
-      <header className="nav">
-        <div className="contenedor nav-fila">
-          <Logo />
-          <button type="button" className="volver" onClick={volver}>← Volver</button>
-        </div>
-      </header>
+      <BarraSuperior llamar={llamar}>
+        <button type="button" className="volver" onClick={volver}>← Volver</button>
+      </BarraSuperior>
 
       <main className="contenedor principal">
+        <div className="dibujo-fuentes" aria-hidden="true"><Libreta /></div>
         <header className="encabezado entra">
           <p className="etiqueta-seccion">Información de contacto</p>
           <h1>Fuentes y avisos</h1>
@@ -147,27 +136,12 @@ const CSS = `
 .p-fuentes{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden}
 .contenedor{width:100%;max-width:var(--ancho-pagina);margin:0 auto;padding:0 20px}
 @media (min-width:760px){.contenedor{padding:0 40px}}
-.logo{color:var(--tinta)}
-.logo-lema{font-family:var(--letra-titulo);font-weight:600;font-size:1.2rem;letter-spacing:0}
-.logo-lugar{color:var(--tinta-suave);opacity:1}
-
-.urgente{background:var(--acento-suave);border-bottom:1px solid var(--linea)}
-.urgente-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding-top:12px;padding-bottom:12px}
-.urgente p{margin:0}
-.urgente-botones{display:flex;flex-wrap:wrap;gap:8px}
-.tel{min-height:44px;padding:8px 16px;border-radius:var(--radio);border:1.5px solid var(--acento);background:transparent;color:var(--acento);
-  font:700 1rem/1.2 var(--letra-texto);cursor:pointer;transition:background-color .15s ease}
-.tel:hover{background:var(--superficie)}
-.tel-fuerte{background:var(--acento);color:var(--sobre-acento)}
-.tel-fuerte:hover{background:var(--acento);filter:brightness(.92)}
-@media (max-width:519px){.urgente-botones{width:100%}.tel{flex:1 1 140px;min-height:48px}}
-
-.nav{border-bottom:1px solid var(--linea)}
-.nav-fila{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
 .volver{min-height:44px;padding:8px 14px;background:none;border:1px solid var(--linea-fuerte);border-radius:var(--radio);font:600 .95rem var(--letra-texto);color:var(--tinta);cursor:pointer}
 .volver:hover{background:var(--papel-2)}
 
-.principal{padding-top:48px;padding-bottom:80px}
+.principal{position:relative;padding-top:48px;padding-bottom:80px}
+.dibujo-fuentes{display:none}
+@media (min-width:1080px){.dibujo-fuentes{display:block;position:absolute;right:40px;top:56px;width:190px}}
 @media (min-width:900px){.principal{padding-top:72px}}
 .encabezado{max-width:44rem;margin-bottom:48px}
 

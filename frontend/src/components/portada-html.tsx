@@ -4,7 +4,9 @@ import { useRef, type RefObject } from 'react';
 import { useRouter } from 'expo-router';
 
 import { alcance } from './alcance';
+import BarraSuperior from './barra-superior';
 import EstiloBase from './estilo-base';
+import { Camino } from './ilustraciones';
 import Logo from './logo';
 
 type Props = {
@@ -26,29 +28,6 @@ const LINEAS = [
   { numero: '089', marcar: '089', nombre: 'Denuncia anónima', texto: 'Para avisar de algo sin dar tu nombre.' },
   { numero: '800 911 2000', marcar: '8009112000', nombre: 'Línea de la Vida', texto: 'Para hablar con alguien y recibir orientación.' },
 ];
-
-// Ilustración principal: un camino que sube hacia una casa, con el escudo del logo. Trazo a mano, sin personas.
-function Camino() {
-  return (
-    <svg className="ilustracion" viewBox="0 0 360 300" aria-hidden="true" focusable="false">
-      <circle className="sol" cx="278" cy="62" r="26" />
-      <path className="cerro" d="M0 214 C60 186 104 176 160 188 C214 200 262 170 360 150" />
-      <path className="cerro tenue" d="M0 246 C80 228 150 232 214 242 C268 250 316 238 360 226" />
-      <path className="camino" d="M70 300 C92 268 150 262 168 240 C186 218 150 206 176 190 C196 178 222 182 236 170" />
-      <path className="camino-borde" d="M112 300 C132 274 182 268 196 244 C210 222 180 210 198 196 C212 186 232 188 244 176" />
-      <g className="casa">
-        <path d="M226 168 L246 150 L266 168" />
-        <path d="M230 165 V190 H262 V165" />
-        <path d="M242 190 V177 H250 V190" />
-      </g>
-      <g className="escudo" transform="translate(52 72)">
-        <path d="M30 2 L54 11 V30 C54 47 44 58 30 64 C16 58 6 47 6 30 V11 Z" />
-        <path className="corazon" d="M30 46 C21 39.5 17.5 35 17.5 30 C17.5 26.4 20.2 23.8 23.6 23.8 C26.2 23.8 28.4 25.3 30 27.6 C31.6 25.3 33.8 23.8 36.4 23.8 C39.8 23.8 42.5 26.4 42.5 30 C42.5 35 39 39.5 30 46 Z" />
-      </g>
-      <path className="pasto" d="M300 214 q3 -10 6 0 M310 210 q3 -12 6 0 M40 236 q3 -10 6 0 M50 233 q3 -12 6 0" />
-    </svg>
-  );
-}
 
 // Dibujos pequeños de trazo suave para "Lo que cuidamos"
 function Manos() {
@@ -90,35 +69,20 @@ export default function PortadaHTML({ llamar }: Props) {
     seccion.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <div className="portada tema-natural">
+    <div className="portada">
       <EstiloBase />
       <style>{alcance('.portada', CSS)}</style>
 
-      {/* Lo primero que se ve: a quién llamar si hay peligro */}
-      <div className="urgente" role="region" aria-label="Emergencias">
-        <div className="contenedor urgente-fila">
-          <p><strong>¿Estás en peligro ahora?</strong> No esperes.</p>
-          <div className="urgente-botones">
-            <button type="button" className="tel tel-fuerte" onClick={() => llamar('911')}>Llamar al 911</button>
-            <button type="button" className="tel" onClick={() => llamar('089')}>Denuncia anónima 089</button>
-          </div>
-        </div>
-      </div>
-
-      <header className="nav">
-        <div className="contenedor nav-fila">
-          <Logo />
-          <nav className="nav-enlaces" aria-label="Secciones">
-            <button type="button" onClick={() => ir(comoFunciona)}>Cómo funciona</button>
-            <button type="button" onClick={() => ir(lineas)}>Líneas de ayuda</button>
-            <button type="button" onClick={() => router.push('/fuentes')}>Fuentes</button>
-          </nav>
-          <div className="nav-acciones">
-            <button type="button" className="nav-entrar" onClick={() => router.push('/iniciar-sesion')}>Entrar</button>
-            <button type="button" className="btn sec nav-cuenta" onClick={() => router.push('/registro')}>Crear cuenta</button>
-          </div>
-        </div>
-      </header>
+      {/* Barra fija: a quién llamar si hay peligro, y el menú */}
+      <BarraSuperior llamar={llamar}>
+        <nav className="nav-enlaces" aria-label="Secciones">
+          <button type="button" onClick={() => ir(comoFunciona)}>Cómo funciona</button>
+          <button type="button" onClick={() => ir(lineas)}>Líneas de ayuda</button>
+          <button type="button" onClick={() => router.push('/fuentes')}>Fuentes</button>
+        </nav>
+        <button type="button" className="nav-entrar" onClick={() => router.push('/iniciar-sesion')}>Entrar</button>
+        <button type="button" className="btn sec nav-cuenta" onClick={() => router.push('/registro')}>Crear cuenta</button>
+      </BarraSuperior>
 
       <main>
         <section className="contenedor hero">
@@ -252,32 +216,15 @@ const CSS = `
 .portada{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
 .contenedor{width:100%;max-width:var(--ancho-pagina);margin:0 auto;padding:0 20px}
 @media (min-width:760px){.contenedor{padding:0 40px}}
-.logo{color:var(--tinta)}
-.logo-lema{font-family:var(--letra-titulo);font-weight:600;font-size:1.2rem;letter-spacing:0}
-.logo-lugar{color:var(--tinta-suave);opacity:1}
 
-/* Emergencias: la franja más visible de la página */
-.urgente{background:var(--acento-suave);border-bottom:1px solid var(--linea)}
-.urgente-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding-top:12px;padding-bottom:12px}
-.urgente p{margin:0;font-size:1rem}
-.urgente-botones{display:flex;flex-wrap:wrap;gap:8px}
-.tel{min-height:44px;padding:8px 16px;border-radius:var(--radio);border:1.5px solid var(--acento);background:transparent;color:var(--acento);
-  font:700 1rem/1.2 var(--letra-texto);cursor:pointer;transition:background-color .15s ease}
-.tel:hover{background:var(--superficie)}
-.tel-fuerte{background:var(--acento);color:var(--sobre-acento)}
-.tel-fuerte:hover{background:var(--acento);filter:brightness(.92)}
-@media (max-width:519px){.urgente-botones{width:100%}.tel{flex:1 1 140px;min-height:48px}}
-
-/* Barra de navegación sencilla, con línea fina */
-.nav{border-bottom:1px solid var(--linea)}
-.nav-fila{display:flex;align-items:center;gap:16px;min-height:72px}
-.nav-enlaces{display:none;gap:4px;margin-left:auto}
-.nav-enlaces button,.nav-entrar{background:none;border:0;padding:8px 10px;font:500 .98rem var(--letra-texto);color:var(--tinta);cursor:pointer;border-radius:var(--radio-chico)}
-.nav-enlaces button:hover,.nav-entrar:hover{text-decoration:underline;text-underline-offset:4px}
-.nav-acciones{display:flex;align-items:center;gap:8px;margin-left:auto}
+/* Enlaces de la barra (los de secciones solo en pantallas anchas) */
+.nav-enlaces{display:none;gap:2px;margin-right:8px}
+.nav-enlaces button,.nav-entrar{min-height:44px;background:none;border:0;padding:8px 10px;font:500 .98rem var(--letra-texto);color:var(--tinta);cursor:pointer;border-radius:var(--radio-chico)}
+.nav-enlaces button:hover,.nav-entrar:hover{color:var(--titulo);text-decoration:underline;text-underline-offset:4px}
 .nav-cuenta{min-height:44px;padding:8px 16px;font-size:.95rem}
-@media (min-width:900px){.nav-enlaces{display:flex}.nav-acciones{margin-left:16px;padding-left:16px;border-left:1px solid var(--linea)}}
+@media (min-width:960px){.nav-enlaces{display:flex;padding-right:12px;border-right:1px solid var(--linea)}}
 @media (max-width:399px){.nav-cuenta{display:none}}
+section[aria-labelledby]{scroll-margin-top:var(--alto-barra)}
 
 /* Portada principal: texto a la izquierda, dibujo a la derecha, columnas distintas */
 .hero{display:grid;gap:32px;padding-top:56px;padding-bottom:72px;align-items:center}
@@ -289,17 +236,6 @@ const CSS = `
 .hero-nota{margin:24px 0 0;font-size:.92rem;color:var(--tinta-suave);padding-left:14px;border-left:2px solid var(--linea-fuerte)}
 .hero-dibujo{margin:0;max-width:420px;justify-self:center;width:100%}
 @media (max-width:899px){.hero-dibujo{max-width:260px;justify-self:start}}
-.ilustracion{display:block;width:100%;height:auto;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.ilustracion .sol{fill:var(--acento-suave);stroke:var(--acento);stroke-width:1.5}
-.ilustracion .cerro{stroke:var(--tinta-suave);stroke-width:1.6}
-.ilustracion .cerro.tenue{stroke:var(--linea-fuerte);stroke-width:1.3}
-.ilustracion .camino,.ilustracion .camino-borde{stroke:var(--principal);stroke-width:1.8}
-.ilustracion .camino-borde{stroke-dasharray:2 7}
-.ilustracion .casa path{stroke:var(--tinta);stroke-width:1.8}
-.ilustracion .escudo path{stroke:var(--principal);stroke-width:2}
-.ilustracion .escudo .corazon{fill:var(--acento);stroke:none}
-.ilustracion .pasto{stroke:var(--principal);stroke-width:1.4}
-
 /* Secciones: ritmo distinto, divisores finos en vez de tarjetas */
 .seccion{padding:64px 0;border-top:1px solid var(--linea)}
 @media (min-width:900px){.seccion{padding:88px 0}}
