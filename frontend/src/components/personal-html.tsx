@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CasoPersonal, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { Portapapeles } from './ilustraciones';
 
 type Estado = { clave: string; nombre: string };
 
@@ -57,7 +58,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
   const visibles = (casos ?? []).filter((caso) => filtro === '' || caso.estado === filtro);
 
   return (
-    <MarcoProceso {...marco} pantalla="s-personal" paso={5}>
+    <MarcoProceso {...marco} pantalla="s-personal" dibujo={<Portapapeles />} paso={5}>
       <style>{alcance('.s-personal', CSS)}</style>
 
       <p className="etiqueta-seccion">Solo personal</p>
@@ -157,7 +158,7 @@ const CSS = `
 .filtro{padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-1)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .caso-titulo h2{margin:0;font-size:1.5rem;letter-spacing:-.025em}
-.estado-actual{background:var(--grad);color:#fff;border-radius:999px;padding:4px 14px;font-size:.82rem;font-weight:700}
+.estado-actual{background:var(--grad);color:var(--sobre-principal);border-radius:999px;padding:4px 14px;font-size:.82rem;font-weight:700}
 .detalles{display:grid;gap:14px 20px;margin:16px 0 20px;padding:18px;background:var(--surface-2);border-radius:16px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .detalles dt{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase}
 .detalles dd{margin:2px 0 0;font-weight:600;font-size:.95rem;overflow-wrap:anywhere}

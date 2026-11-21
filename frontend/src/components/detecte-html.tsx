@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import type { DatosDeteccion, OpcionesDetecte, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { Libreta } from './ilustraciones';
 
 type Props = PropsMarco & {
   cargarOpciones: () => Promise<Resultado & Partial<OpcionesDetecte>>;
@@ -98,7 +99,7 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
   };
 
   return (
-    <MarcoProceso {...marco} pantalla="s-detecte" paso={1}>
+    <MarcoProceso {...marco} pantalla="s-detecte" dibujo={<Libreta />} paso={1}>
       <style>{alcance('.s-detecte', CSS)}</style>
 
       <p className="etiqueta-seccion">Paso 1 de 6 · Detecte</p>
@@ -255,10 +256,9 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
 const CSS = `
 .priv{font-size:.9rem;color:var(--muted);max-width:66ch;margin:0 0 var(--space-5)}
 .layout{display:grid;gap:var(--space-5);padding-bottom:var(--space-7)}
-.gauge{order:0;position:sticky;top:0;z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-2)}
+.gauge{order:0;position:sticky;top:var(--alto-barra);z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-2)}
 .gauge::before{content:"";display:block;height:4px;margin:-14px -16px 12px;border-radius:var(--radius) var(--radius) 0 0;background:var(--grad)}
-@media (min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 280px;align-items:start}.gauge{order:2;top:16px;box-shadow:var(--shadow-1)}}
-@media (min-width:1100px){.gauge{top:88px}}
+@media (min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 280px;align-items:start}.gauge{order:2;top:calc(var(--alto-barra) + 16px)}}
 .gauge h2{font-size:1.05rem;margin:0 0 12px}
 .niveles{list-style:none;margin:0;padding:0;display:flex;flex-direction:row-reverse;gap:6px}
 @media (min-width:900px){.niveles{flex-direction:column;gap:8px}}

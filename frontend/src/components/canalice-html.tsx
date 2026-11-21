@@ -7,6 +7,7 @@ import type { Canalizacion, DatosCanalice, Institucion, Resultado } from '@/lib/
 import FichaInstitucion from './ficha-institucion';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { Puente } from './ilustraciones';
 
 type Props = PropsMarco & {
   folio: string;
@@ -75,7 +76,7 @@ export default function CanaliceHTML({ folio, cargarDatos, confirmar, ...marco }
   const canalizacion = datos?.canalizacion;
 
   return (
-    <MarcoProceso {...marco} pantalla="s-canalice" paso={4}>
+    <MarcoProceso {...marco} pantalla="s-canalice" dibujo={<Puente />} paso={4}>
       <style>{alcance('.s-canalice', CSS)}</style>
 
       <button type="button" className="regresar" onClick={() => router.replace(`/oriente?folio=${folio}`)}>
@@ -220,9 +221,9 @@ fieldset.lista-instituciones{border:0;margin:0;padding:0;min-width:0}
 fieldset.lista-instituciones legend{padding:0;margin-bottom:10px;font-weight:800;font-size:1.05rem}
 .opcion{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;margin:8px 0;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;line-height:1.4;font-weight:400;transition:background-color .15s ease,border-color .15s ease}
 .opcion:hover{background:var(--surface-2)}
-.opcion:has(input:checked){background:var(--blue-soft);border-color:var(--blue);box-shadow:0 10px 24px -16px rgba(85,54,224,.6)}
+.opcion:has(input:checked){background:var(--blue-soft);border-color:var(--blue)}
 .opcion input{width:20px;height:20px;margin:1px 0 0;flex:none}
-.opcion em{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:999px;font-style:normal;color:#fff;background:var(--grad);font-size:.75rem;font-weight:700;vertical-align:1px}
+.opcion em{display:inline-block;margin-left:6px;padding:1px 10px;border-radius:999px;font-style:normal;color:var(--sobre-principal);background:var(--grad);font-size:.75rem;font-weight:700;vertical-align:1px}
 .opcion small{display:block;color:var(--muted);font-size:.88rem;margin-top:2px}
 .confirmar{border-style:dashed;border-color:var(--line-strong)}
 .contacto{margin:0}

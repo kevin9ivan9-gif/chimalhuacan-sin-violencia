@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Cifra, Indicadores, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { Grafica } from './ilustraciones';
 
 type Props = PropsMarco & {
   cargarIndicadores: () => Promise<Resultado & Partial<Indicadores>>;
@@ -76,7 +77,7 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
   const maximoColonia = Math.max(0, ...(datos?.colonias ?? []).map((c) => c.valor ?? 0));
 
   return (
-    <MarcoProceso {...marco} pantalla="s-indicadores" paso={6}>
+    <MarcoProceso {...marco} pantalla="s-indicadores" dibujo={<Grafica />} paso={6}>
       <style>{alcance('.s-indicadores', CSS)}</style>
 
       <p className="etiqueta-seccion">Paso 6 de 6 · Indicadores</p>
@@ -193,10 +194,8 @@ export default function IndicadoresHTML({ cargarIndicadores, ...marco }: Props) 
 // y cada paso tiene un color de texto con contraste suficiente.
 const CSS = `
 /* Escala del mapa de calor, revisada con el validador de colores para cada modo */
-:root{--calor1:#CFC5FF;--calor2:#9A82FF;--calor3:#5B3DF5;--calor4:#2E1C8C;
---tinta1:#14142B;--tinta2:#14142B;--tinta3:#FFFFFF;--tinta4:#FFFFFF}
-@media (prefers-color-scheme:dark){:root{--calor1:#2B2170;--calor2:#5B3DF5;--calor3:#9A82FF;--calor4:#CFC5FF;
---tinta1:#FFFFFF;--tinta2:#FFFFFF;--tinta3:#0A0D1C;--tinta4:#0A0D1C}}
+:root{--calor1:#2C4440;--calor2:#3E6962;--calor3:#6FA79D;--calor4:#A9D3CB;
+--tinta1:#F2E9DC;--tinta2:#F6F0E6;--tinta3:#1D1915;--tinta4:#1D1915}
 /* Texto sobre cada tono: 6:1 o más en los dos modos. El tono más claro lleva borde porque se parece al fondo. */
 .calor-1{box-shadow:inset 0 0 0 1px var(--line-strong)}
 .calor-1{background:var(--calor1);color:var(--tinta1)}
@@ -205,9 +204,9 @@ const CSS = `
 .calor-4{background:var(--calor4);color:var(--tinta4)}
 
 .total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.total-numero{font:800 clamp(2.8rem,2rem + 3vw,4rem)/1 var(--sans);letter-spacing:-.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.total-numero{font:500 clamp(2.8rem,2rem + 3vw,4rem)/1 var(--letra-titulo);color:var(--principal)}
 .total-texto{color:var(--muted)}
-@media (prefers-color-scheme:dark){.total-numero{background-image:linear-gradient(135deg,#A996FF,#F07FC0)}}
+
 .nota,.vacio{margin:4px 0 14px}
 .vacio{color:var(--muted)}
 

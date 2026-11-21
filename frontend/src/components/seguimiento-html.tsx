@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import type { Caso, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { Sendero } from './ilustraciones';
 
 type Props = PropsMarco & {
   folio: string;
@@ -33,7 +34,7 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
   }, [cargar]);
 
   return (
-    <MarcoProceso {...marco} pantalla="s-seguimiento" paso={5}>
+    <MarcoProceso {...marco} pantalla="s-seguimiento" dibujo={<Sendero />} paso={5}>
       <style>{alcance('.s-seguimiento', CSS)}</style>
 
       <p className="etiqueta-seccion">Paso 5 de 6 · Dé seguimiento</p>
@@ -104,10 +105,10 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
 }
 
 const CSS = `
-.destacado{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue),0 24px 48px -28px rgba(85,54,224,.6)}
+.destacado{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .caso-titulo h2{margin:0;font-size:1.5rem;letter-spacing:-.025em}
-.estado-actual{background:var(--grad);color:#fff;border-radius:999px;padding:4px 14px;font-size:.82rem;font-weight:700}
+.estado-actual{background:var(--grad);color:var(--sobre-principal);border-radius:999px;padding:4px 14px;font-size:.82rem;font-weight:700}
 .datos{margin:8px 0 22px;color:var(--muted);font-size:.92rem}
 .linea{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .linea li{position:relative;padding:0 0 18px 28px;color:var(--muted)}

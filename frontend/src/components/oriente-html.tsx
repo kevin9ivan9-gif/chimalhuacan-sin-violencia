@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import type { Orientacion, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { Brujula } from './ilustraciones';
 
 type Props = PropsMarco & {
   folio: string;
@@ -35,7 +36,7 @@ export default function OrienteHTML({ folio, cargarOrientacion, ...marco }: Prop
   }, [cargar, folio, router]);
 
   return (
-    <MarcoProceso {...marco} pantalla="s-oriente" paso={3}>
+    <MarcoProceso {...marco} pantalla="s-oriente" dibujo={<Brujula />} paso={3}>
       <style>{alcance('.s-oriente', CSS)}</style>
 
       <button type="button" className="regresar" onClick={() => router.replace(`/evalua?folio=${folio}`)}>
@@ -132,7 +133,7 @@ const CSS = `
 .columnas li{display:flex;gap:12px;align-items:flex-start;line-height:1.5}
 .columnas ul li::before{content:"✓";flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-size:.75rem;font-weight:800}
 .columnas ol li{counter-increment:paso}
-.columnas ol li::before{content:counter(paso);flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;font-size:.8rem;font-weight:800}
+.columnas ol li::before{content:counter(paso);flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--grad);color:var(--sobre-principal);font-size:.8rem;font-weight:800}
 .recursos{display:grid;gap:var(--space-3);margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .recurso{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);transition:border-color .2s ease,transform .2s ease}
 .recurso:hover{border-color:var(--blue);transform:translateY(-2px)}

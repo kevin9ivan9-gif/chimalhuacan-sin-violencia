@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import type { Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { Llave } from './ilustraciones';
 
 type Props = PropsMarco & {
   cambiarPassword: (actual: string, nueva: string, confirmar: string) => Promise<Resultado>;
@@ -49,7 +50,7 @@ export default function CuentaHTML({ cambiarPassword, ...marco }: Props) {
   const tipo = verPassword ? 'text' : 'password';
 
   return (
-    <MarcoProceso {...marco} pantalla="s-cuenta">
+    <MarcoProceso {...marco} pantalla="s-cuenta" dibujo={<Llave />}>
       <style>{alcance('.s-cuenta', CSS)}</style>
 
       <p className="etiqueta-seccion">Tu cuenta</p>
