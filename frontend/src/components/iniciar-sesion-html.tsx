@@ -36,8 +36,8 @@ export default function IniciarSesionHTML({ llamar, iniciarSesion }: Props) {
 
   return (
     <MarcoAcceso
-      titulo="Datos, reportes y ayuda para una comunidad más segura"
-      texto="Consulta estadísticas por colonia, haz reportes anónimos y encuentra apoyo cerca de ti."
+      titulo="Qué bueno que regresas."
+      texto="Entra para seguir donde te quedaste: ver tu resultado, la orientación o en qué va tu caso."
       llamar={llamar}
     >
       <form onSubmit={entrar} noValidate={false}>

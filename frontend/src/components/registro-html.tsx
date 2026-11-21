@@ -61,8 +61,8 @@ export default function RegistroHTML({ llamar, registrarse }: Props) {
 
   return (
     <MarcoAcceso
-      titulo="Crea tu cuenta para comenzar"
-      texto="Con tu cuenta podrás responder el cuestionario, recibir orientación y consultar el seguimiento de tu caso."
+      titulo="Crea tu cuenta y empieza a tu ritmo."
+      texto="Con tu cuenta puedes responder las preguntas, recibir orientación y ver cómo va tu caso. Toma un minuto."
       llamar={llamar}
     >
       <form onSubmit={crearCuenta}>
