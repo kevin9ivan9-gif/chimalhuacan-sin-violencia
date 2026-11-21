@@ -33,9 +33,9 @@ const CSS = `
 .logo{display:inline-flex;align-items:center;gap:10px;color:inherit;line-height:1}
 .logo-marca{width:30px;height:33px;flex:none}
 .logo-texto{display:flex;flex-direction:column;gap:3px}
-.logo-lugar{font:700 .68rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;opacity:.85}
-.logo-lema{font:800 1.15rem/1 var(--sans);letter-spacing:-.01em}
+.logo-lugar{color:var(--tinta-suave);font:700 .68rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.logo-lema{font:600 1.2rem/1 var(--letra-titulo);color:var(--titulo)}
 .logo-grande .logo-marca{width:40px;height:44px}
 .logo-grande .logo-lugar{font-size:.78rem}
-.logo-grande .logo-lema{font-size:1.4rem}
+.logo-grande .logo-lema{font-size:1.45rem}
 `;
