@@ -75,6 +75,20 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   al pasar el cursor, tocar o usar el teclado, y botones según el nivel). La lógica de Evalúe no cambió.
 - Probado en 360 px, 768 px, 1024 px y 1280 px; sin desplazamiento lateral ni errores en consola.
 
+## Práctica 9 – Primeros pasos con Git (rama practica-9, 23/11/2026)
+
+- Respaldo previo: backend/respaldos/chimalhuacan-respaldo-20261123-183412.sql
+- conexion_bd.py: conexión segura documentada (datos del .env, usuario con permisos mínimos,
+  consultas parametrizadas, ErrorBaseDatos con mensaje general, cierre y rollback).
+- consultas_reportes.py: validar estatus, SELECT por estatus y conteo por estatus.
+- GET /api/personal/casos?estado=Recibido (solo personal, con token); estatus inválido -> 400.
+- Panel de personal: tabla dinámica (folio, fecha, colonia, nivel, estatus), filtro y contador.
+- pruebas_practica9.py: 12 de 12 pruebas pasan (5 estatus contra MySQL, inválido, inyección,
+  sin token, usuario común, MySQL apagado simulado).
+- Casos de prueba ficticios: folios 10 a 15 (usuarios prueba_p9 y prueba_p9_comun). Borrarlos antes
+  de presentar con limpiar_casos.py (hace respaldo).
+- Reporte: entregables/Practica9_Primeros_pasos_con_Git.docx y .pdf, capturas en entregables/capturas_practica9/.
+
 ## Pendiente
 
 1. Revisar la rama rediseno-final y decidir si se mezcla con master.
