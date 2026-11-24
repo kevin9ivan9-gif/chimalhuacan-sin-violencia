@@ -15,7 +15,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     GET  /api/seguimiento       casos propios con su línea de tiempo
     GET  /api/avisos            cambios de estado sin leer
     POST /api/avisos/<id>/visto marca un aviso propio como leído
-    GET  /api/personal/casos    todos los casos con su bitácora (solo personal)
+    GET  /api/personal/casos    casos con su bitácora; ?estado=Recibido filtra por estatus (solo personal)
     POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
     GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
 
@@ -37,14 +37,16 @@ import hashlib
 import hmac
 
 from dotenv import load_dotenv
-from pymysql.err import IntegrityError
+from pymysql.err import IntegrityError, MySQLError
 from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from conexion_bd import Conexion, leer_configuracion, sentencias_del_archivo
+from conexion_bd import Conexion, ErrorBaseDatos, leer_configuracion, sentencias_del_archivo
+from consultas_reportes import (ESTATUS_PERMITIDOS, consultar_reportes, contar_reportes_por_estatus,
+                                 fila_para_tabla, normalizar_estatus)
 from fuentes_oficiales import ESTADISTICAS_SESNSP, FUENTE_COLONIAS, LIMITES_COLONIAS
 from instituciones import ATENCION_CIUDADANA, INSTITUCION_POR_CLAVE, INSTITUCIONES, datos_fuentes
 from orientacion import construir_orientacion
@@ -482,6 +484,22 @@ def manejar_error_http(e):
     return e
 
 
+@app.errorhandler(ErrorBaseDatos)
+@app.errorhandler(MySQLError)
+def manejar_error_base_datos(e):
+    """MySQL apagado o una consulta que falló: { ok: false, error } con un mensaje general.
+    El detalle solo se anota en la consola del servidor; nunca se envía al navegador."""
+    app.logger.warning("Error de base de datos en %s: %s", request.path, type(e).__name__)
+    return error_api(ErrorBaseDatos.MENSAJE, 503)
+
+
+@app.errorhandler(Exception)
+def manejar_error_inesperado(e):
+    """Cualquier otro error sin controlar: respuesta general, sin mostrar el detalle interno."""
+    app.logger.exception("Error inesperado en %s", request.path)
+    return error_api("Ocurrió un error inesperado. Intenta de nuevo.", 500)
+
+
 # ---------------------------------------------------------------------------
 # Rutas de la API
 # ---------------------------------------------------------------------------
@@ -725,12 +743,29 @@ def api_aviso_visto(aviso_id):
 @token_requerido
 @personal_requerido
 def api_personal_casos():
-    """Todos los casos con su bitácora. Solo para el personal."""
+    """Casos con su bitácora, solo para el personal (pide token y rol de personal).
+
+    ?estado=Recibido (o En revisión, Canalizado, En atención, Concluido) filtra por estatus con
+    consultar_reportes(). Un estatus que no sea uno de los cinco se rechaza con 400.
+    Además de los casos completos, devuelve "reportes" (las filas de la tabla), "total" y "conteo"."""
+    valor = request.args.get("estado", "").strip()
+    estatus = normalizar_estatus(valor) if valor else None
+    if valor and estatus is None:
+        permitidos = ", ".join(nombre for _, nombre in ESTATUS_PERMITIDOS)
+        return error_api(f"Estatus no válido. Usa uno de estos: {permitidos}.", 400)
     with closing(conectar()) as db:
         asegurar_evaluaciones(db)
         asegurar_bitacora(db)
         db.commit()
-        filas = db.execute(CONSULTA_CASOS + " ORDER BY d.id DESC").fetchall()
+        reportes = consultar_reportes(db, estatus)
+        conteo = contar_reportes_por_estatus(db)
+        folios = [r["folio"] for r in reportes]
+        filas = []
+        if folios:
+            # Un marcador %s por folio: la lista también viaja como parámetros, no como texto.
+            marcadores = ", ".join(["%s"] * len(folios))
+            filas = db.execute(CONSULTA_CASOS + f" WHERE d.id IN ({marcadores}) ORDER BY d.id DESC",
+                               folios).fetchall()
         bitacoras = bitacoras_de(db, [f["id"] for f in filas])
     casos = []
     for fila in filas:
@@ -739,7 +774,9 @@ def api_personal_casos():
                       "bitacora": [{"estado": NOMBRE_ESTADO[r["estado"]], "autor": r["autor"],
                                     "fecha": fecha_local(r["fecha"])}
                                    for r in renglones]})
-    return jsonify(ok=True, estados=ESTADOS, casos=casos)
+    return jsonify(ok=True, estados=ESTADOS, casos=casos, filtro=estatus,
+                   reportes=[fila_para_tabla(r, fecha_local) for r in reportes],
+                   total=len(reportes), conteo=conteo)
 
 
 @app.route("/api/indicadores")
