@@ -145,6 +145,26 @@ export type Indicadores = {
   meses: Cifra[];
 };
 
+// Una fila de la tabla de reportes del panel de personal (Práctica 9).
+export type ReportePersonal = {
+  folio: number;
+  fecha: string;
+  colonia: string;
+  nivel: number;
+  nivel_nombre: string;
+  estado: string;
+  estado_nombre: string;
+};
+
+export type DatosPersonal = {
+  estados: { clave: string; nombre: string }[];
+  casos: CasoPersonal[];
+  filtro: string | null;
+  reportes: ReportePersonal[];
+  total: number;
+  conteo: Record<string, number>;
+};
+
 export type Aviso ={ id: number; folio: number; estado: string; fecha: string };
 
 const FOLIO_VALIDO = /^\d+$/;
@@ -229,8 +249,10 @@ export function marcarAvisoVisto(id: number) {
   return pedir(`/api/avisos/${id}/visto`, {});
 }
 
-export function obtenerCasosPersonal() {
-  return pedir<{ estados: { clave: string; nombre: string }[]; casos: CasoPersonal[] }>('/api/personal/casos');
+// Práctica 9: el estatus viaja en la dirección (?estado=Recibido) y Flask lo valida.
+export function obtenerCasosPersonal(estado = '') {
+  const filtro = estado ? `?estado=${encodeURIComponent(estado)}` : '';
+  return pedir<DatosPersonal>(`/api/personal/casos${filtro}`);
 }
 
 export function cambiarEstadoCaso(folio: number, estado: string) {
