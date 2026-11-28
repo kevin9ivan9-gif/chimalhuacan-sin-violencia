@@ -1,11 +1,11 @@
-"""Pruebas de la Práctica 9: consultas de reportes por estatus.
+"""Pruebas de las consultas de reportes por estatus.
 
 Necesita XAMPP (MySQL) y Flask encendidos. Uso, dentro de backend/ con el venv activado:
-    python pruebas_practica9.py
+    python pruebas_reportes.py
 
 Compara lo que devuelve GET /api/personal/casos?estado=... con la misma consulta hecha directo en
 MySQL (la que se usa en phpMyAdmin) y revisa que los errores sean controlados. No imprime
-contraseñas ni tokens. Crea un usuario común de prueba ("prueba_p9_comun") si no existe.
+contraseñas ni tokens. Crea un usuario común de prueba ("prueba_reportes_comun") si no existe.
 """
 import json
 import os
@@ -25,8 +25,9 @@ from conexion_bd import Conexion, leer_configuracion  # noqa: E402
 from consultas_reportes import ESTATUS_PERMITIDOS  # noqa: E402
 
 API = os.environ.get("API_PRUEBAS", "http://127.0.0.1:5000")
-# Usuario de personal de prueba que crea app.py la primera vez (cámbialo antes de presentar).
-PERSONAL = ("admin", os.environ.get("PASSWORD_ADMIN_PRUEBAS", "admin123"))
+# Usuario de personal que crea app.py la primera vez, con la contraseña de ADMIN_PASSWORD_INICIAL
+# en backend/.env. Si ya la cambiaste, pon la actual en PASSWORD_ADMIN_PRUEBAS.
+PERSONAL = ("admin", os.environ.get("PASSWORD_ADMIN_PRUEBAS") or os.environ.get("ADMIN_PASSWORD_INICIAL", ""))
 
 # Misma consulta que se pega en phpMyAdmin para comparar (el estatus va como parámetro).
 SQL_PHPMYADMIN = """
@@ -98,8 +99,8 @@ def main():
 
     # 7. Usuario común (no personal)
     clave = secrets.token_urlsafe(12)
-    pedir("/api/registro", {"usuario": "prueba_p9_comun", "password": clave, "confirmar": clave})
-    codigo_login, r = pedir("/api/iniciar-sesion", {"usuario": "prueba_p9_comun", "password": clave})
+    pedir("/api/registro", {"usuario": "prueba_reportes_comun", "password": clave, "confirmar": clave})
+    codigo_login, r = pedir("/api/iniciar-sesion", {"usuario": "prueba_reportes_comun", "password": clave})
     if not r.get("ok"):
         anotar("Usuario común", "403", "no se pudo crear el usuario de prueba (ya existía con otra contraseña)", False)
     else:
@@ -123,7 +124,7 @@ def main():
     for prueba, esperado, obtenido, estado in resultados:
         print(f"{estado:8} | {prueba:<{ancho}} | esperado: {esperado} | obtenido: {obtenido}")
     print(f"\n{sum(1 for p in resultados if p[3] == 'Pasa')} de {len(resultados)} pruebas pasan.")
-    with open(os.path.join(BASE, "respaldos", "resultados_practica9.json"), "w", encoding="utf-8") as archivo:
+    with open(os.path.join(BASE, "respaldos", "resultados_reportes.json"), "w", encoding="utf-8") as archivo:
         json.dump(resultados, archivo, ensure_ascii=False, indent=2)
 
 

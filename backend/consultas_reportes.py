@@ -1,4 +1,4 @@
-"""Consultas de lectura (SELECT) para ver el estatus de los reportes (Práctica 9).
+"""Consultas de lectura (SELECT) para ver el estatus de los reportes.
 
 Una función por consulta. Todas reciben la conexión abierta (db) y le pasan los valores a MySQL como
 parámetros (%s), nunca pegados al texto del SQL, para evitar la inyección SQL.

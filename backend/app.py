@@ -387,9 +387,14 @@ def verificar_estructura_bd():
         for sentencia in sentencias_del_archivo():
             db.execute(sentencia)
         if not db.execute("SELECT 1 FROM usuarios").fetchone():
-            db.execute("INSERT INTO usuarios (usuario, password_hash, rol) VALUES (%s, %s, %s)",
-                       ("admin", generate_password_hash("admin123"), ROL_PERSONAL))
-            print("Usuario de prueba creado -> usuario: admin | contraseña: admin123 (cámbialo)")
+            # La contraseña inicial viene de backend/.env; nunca se escribe en el código.
+            inicial = os.environ.get("ADMIN_PASSWORD_INICIAL", "")
+            if len(inicial) >= 8:
+                db.execute("INSERT INTO usuarios (usuario, password_hash, rol) VALUES (%s, %s, %s)",
+                           ("admin", generate_password_hash(inicial), ROL_PERSONAL))
+                print("Usuario de personal creado -> usuario: admin (contraseña: ADMIN_PASSWORD_INICIAL del .env)")
+            else:
+                print("No se creó el usuario admin: pon ADMIN_PASSWORD_INICIAL (8 caracteres o más) en backend/.env")
         asegurar_evaluaciones(db)
         asegurar_bitacora(db)
         db.commit()

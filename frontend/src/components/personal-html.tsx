@@ -27,7 +27,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
   const [mensajes, setMensajes] = useState<Record<number, { texto: string; esError: boolean }>>({});
   const [guardando, setGuardando] = useState<number | null>(null);
 
-  // Práctica 9: el filtro se aplica en el servidor (SELECT ... WHERE estado = %s), no en el navegador.
+  // El filtro se aplica en el servidor (SELECT ... WHERE estado = %s), no en el navegador.
   const cargar = useCallback(async () => {
     setError('');
     setConsultando(true);
@@ -199,7 +199,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
 }
 
 const CSS = `
-/* Tabla de reportes (Práctica 9) */
+/* Tabla de reportes */
 .reportes{display:grid;gap:16px}
 .reportes-cabeza{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
 .reportes-cabeza h2{margin:0}
