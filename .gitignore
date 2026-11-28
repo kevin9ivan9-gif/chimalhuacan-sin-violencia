@@ -6,3 +6,8 @@ __pycache__/
 .expo/
 # Respaldos con datos de casos y contraseñas cifradas
 backend/respaldos/
+
+# Archivos locales que no se suben
+entregables/
+.claude/
+RESUMEN_PROYECTO.md
