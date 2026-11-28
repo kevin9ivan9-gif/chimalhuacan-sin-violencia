@@ -121,6 +121,23 @@ Cada vez que cambies este archivo, reinicia Expo.
 | «Port 8081 is being used» | Quedó un Expo abierto: cierra esa terminal |
 | MySQL de XAMPP no arranca | Otro MySQL (servicio de Windows) ocupa el puerto 3306: detenlo |
 
+## Despliegue del back-end (Render)
+
+La API se publica en un servicio web de Render (plan gratuito) con esta configuración:
+
+| Campo | Valor |
+|---|---|
+| Root Directory | `backend` |
+| Runtime | Python 3 (la versión exacta está en `backend/.python-version`) |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `python preparar_bd.py && gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60` |
+
+`preparar_bd.py` crea las tablas que falten, carga las colonias y crea el usuario `admin` solo si no hay usuarios. Se puede ejecutar muchas veces sin duplicar nada.
+
+Las variables van **solo** en la configuración del servicio en Render (Environment), nunca en el código: `SECRET_KEY`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=1`, `ADMIN_PASSWORD_INICIAL` y `CORS_ORIGENES` (la dirección de Netlify).
+
+En el plan gratuito el servicio se duerme tras 15 minutos sin visitas y tarda alrededor de un minuto en despertar. Antes de presentar, abre la dirección de la API una vez para despertarla.
+
 ## Rutas de la API
 
 Todas responden JSON: `{ "ok": true, ... }` o `{ "ok": false, "error": "mensaje" }`. Las rutas con token piden el encabezado `Authorization: Bearer <token>`, que dura 8 horas.
