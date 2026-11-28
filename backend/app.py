@@ -66,9 +66,12 @@ app.json.sort_keys = False
 app.json.ensure_ascii = False
 
 # CORS deja que el frontend web, que corre en otra dirección, llame a la API.
-# Permitir cualquier origen es aceptable aquí porque la API usa un token en el
-# encabezado Authorization y no cookies: otra página web no tiene ese token.
-CORS(app, resources={r"/api/*": {"origins": "*"}})
+# CORS_ORIGENES (en .env o en Render) limita qué páginas pueden llamarla, separadas por comas,
+# por ejemplo: https://mi-sitio.netlify.app,http://localhost:8081
+# Si no se define (en la compu), se permite cualquier origen: es aceptable porque la API usa un
+# token en el encabezado Authorization y no cookies, así que otra página web no tiene ese token.
+ORIGENES_PERMITIDOS = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGENES", "").split(",") if o.strip()]
+CORS(app, resources={r"/api/*": {"origins": ORIGENES_PERMITIDOS or "*"}})
 
 # Token firmado: cualquiera puede leerlo, pero nadie puede alterarlo sin SECRET_KEY.
 serializador = URLSafeTimedSerializer(SECRET_KEY, salt="token-api")
@@ -855,4 +858,5 @@ if __name__ == '__main__':
     # host="0.0.0.0" deja que el celular entre por la IP de la computadora en el WiFi.
     # debug queda apagado porque su consola permitiría ejecutar código a otros en esa red;
     # use_reloader reinicia Flask solo cuando guardas cambios.
-    app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=True)
+    # En internet (Render) no se usa esto: ahí arranca gunicorn (ver README, sección Despliegue).
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "5000")), debug=False, use_reloader=True)
