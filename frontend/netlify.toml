@@ -1,0 +1,16 @@
+# Configuración de Netlify para el front-end (Expo web). En Netlify, "Base directory" = frontend.
+[build]
+  command = "npx expo export --platform web"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "26"
+  # Dirección pública de la API en Render. No es secreta: queda escrita en el JavaScript de la página.
+  EXPO_PUBLIC_API_URL = "https://chimalhuacan-api.onrender.com"
+
+# La app es de una sola página: cualquier ruta (/detecte, /evalua...) se sirve con index.html
+# y expo-router muestra la pantalla correcta.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
