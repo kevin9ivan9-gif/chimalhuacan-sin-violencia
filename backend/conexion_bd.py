@@ -34,13 +34,21 @@ def leer_configuracion():
     faltan = [v for v in ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME") if not os.environ.get(v)]
     if faltan:
         raise RuntimeError("Faltan en backend/.env: " + ", ".join(faltan) + ". Usa backend/.env.example como guía.")
-    return {
+    configuracion = {
         "host": os.environ["DB_HOST"],
         "port": int(os.environ.get("DB_PORT", "3306")),
         "user": os.environ["DB_USER"],
         "password": os.environ["DB_PASSWORD"],
         "database": os.environ["DB_NAME"],
     }
+    # En la nube la conexión viaja por internet: con DB_SSL=1 va cifrada (TLS) y se revisa que el
+    # certificado del servidor sea válido y corresponda a DB_HOST. En XAMPP (local) no hace falta.
+    if os.environ.get("DB_SSL", "0") == "1":
+        import certifi
+        configuracion["ssl"] = {"ca": os.environ.get("DB_SSL_CA") or certifi.where()}
+        configuracion["ssl_verify_cert"] = True
+        configuracion["ssl_verify_identity"] = True
+    return configuracion
 
 
 class ErrorBaseDatos(Exception):
