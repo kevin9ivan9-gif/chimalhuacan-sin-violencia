@@ -88,10 +88,30 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
 - Casos de prueba ficticios: folios 10 a 15. Borrarlos antes de presentar con limpiar_casos.py
   (hace respaldo).
 
+## GitHub y despliegue del back-end (28/11/2026)
+
+- GitHub: repositorio privado kevin9ivan9-gif/chimalhuacan-sin-violencia, solo con la rama main
+  (la antigua practica-9). master, rediseno-final, rediseno-natural y respaldo-antes-de-reescribir
+  quedan solo en la computadora. README.md con instalación, configuración y rutas de la API.
+- Contraseña inicial de admin: ya no está en el código; se lee de ADMIN_PASSWORD_INICIAL (.env).
+- Rama despliegue (mezclada a main): gunicorn y certifi, Python 3.13, conexión con SSL (DB_SSL=1),
+  CORS con CORS_ORIGENES, puerto de PORT y preparar_bd.py (tablas, colonias y admin, sin datos de prueba).
+- Base en la nube: TiDB Cloud Starter (compatible con MySQL), región Oregon (us-west-2), límite de
+  gasto en 0, base chimalhuacan y usuario propio chimalhuacan_app con permisos mínimos.
+- API en Render (plan free, Oregon): https://chimalhuacan-api.onrender.com, desde main con
+  "cd backend". Las variables secretas están solo en Render (SECRET_KEY generada por Render).
+- Pruebas en Render: GET / y /api/fuentes 200; registro 201; inicio de sesión correcto 200 e
+  incorrecto 401; /api/yo sin token 401; usuario común en indicadores 403; 129 colonias activas
+  (igual que XAMPP). Queda el usuario común prueba_despliegue, sin casos.
+- Plan free: se duerme a los 15 min sin visitas y tarda en despertar (en la prueba, 23 s; Render
+  dice hasta un minuto). Abrir la API antes de presentar.
+
 ## Pendiente
 
-1. Revisar la rama rediseno-final y decidir si se mezcla con master.
+1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
+   EXPO_PUBLIC_API_URL.
 2. Cambiar la contraseña de admin y limpiar casos de prueba (con respaldo) antes de presentar.
-3. Despliegue: GitHub, Render (back-end), Netlify (front-end), MySQL en la nube, HTTPS.
-4. Contraseña de root en XAMPP (no urgente mientras sea local).
-5. Borrar `chimalhuacan.db` solo después del despliegue.
+   En la nube, decidir si se borra el usuario prueba_despliegue.
+3. Contraseña de root en XAMPP (no urgente mientras sea local).
+4. Borrar `chimalhuacan.db` solo después del despliegue.
+5. Probar en un celular real con Expo Go.
