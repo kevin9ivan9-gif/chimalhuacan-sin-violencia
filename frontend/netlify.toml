@@ -1,6 +1,8 @@
 # Configuración de Netlify para el front-end (Expo web). En Netlify, "Base directory" = frontend.
 [build]
-  command = "npx expo export --platform web"
+  # La dirección de la API se fija aquí mismo (si viene vacía, usa la de Render) y se muestra en el
+  # registro del despliegue, para que nunca se publique una página que llame a "undefined/api/...".
+  command = "export EXPO_PUBLIC_API_URL=\"${EXPO_PUBLIC_API_URL:-https://chimalhuacan-api.onrender.com}\" && echo \"API: $EXPO_PUBLIC_API_URL\" && npx expo export --platform web"
   publish = "dist"
 
 [build.environment]
