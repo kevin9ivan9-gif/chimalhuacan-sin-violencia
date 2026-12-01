@@ -7,7 +7,8 @@ import { borrarToken, guardarToken, leerToken } from './token';
 const API_PUBLICADA = 'https://chimalhuacan-api.onrender.com';
 const API_URL = process.env.EXPO_PUBLIC_API_URL || API_PUBLICADA;
 const SIN_CONEXION = 'No se pudo conectar con el servidor. Revisa que Flask esté corriendo y que estés en el mismo WiFi.';
-const TIEMPO_MAXIMO = 10000; // 10 segundos
+// 60 segundos: en el plan gratis de Render la API se duerme y tarda alrededor de medio minuto en despertar.
+const TIEMPO_MAXIMO = 60000;
 
 export type Resultado = { ok: boolean; error?: string };
 
