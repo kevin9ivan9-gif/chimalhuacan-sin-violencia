@@ -2,7 +2,10 @@
 // los DOM components solo reciben datos serializables y nunca ven el token.
 import { borrarToken, guardarToken, leerToken } from './token';
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+// En la compu, frontend/.env pone la dirección de Flask local. Si al compilar no llega ninguna
+// (por ejemplo en Netlify), se usa la API publicada en Render, que es pública y no es secreta.
+const API_PUBLICADA = 'https://chimalhuacan-api.onrender.com';
+const API_URL = process.env.EXPO_PUBLIC_API_URL || API_PUBLICADA;
 const SIN_CONEXION = 'No se pudo conectar con el servidor. Revisa que Flask esté corriendo y que estés en el mismo WiFi.';
 const TIEMPO_MAXIMO = 10000; // 10 segundos
 
