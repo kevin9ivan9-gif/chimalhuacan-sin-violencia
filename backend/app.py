@@ -18,6 +18,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     GET  /api/personal/casos    casos con su bitácora; ?estado=Recibido filtra por estatus (solo personal)
     POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
     POST /api/personal/casos/<folio>/notas   agrega una nota interna al caso (solo personal)
+    GET  /api/personal/casos.csv  la tabla de reportes en CSV; ?estado= filtra igual (solo personal)
     GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
     GET  /api/personal/usuarios cuentas con rol, fecha y casos; ?buscar=texto filtra (solo personal)
     POST /api/personal/usuarios/<id>/rol  cambia el rol comun <-> personal (solo personal)
@@ -31,6 +32,8 @@ Uso (dentro de la carpeta backend, con el venv activado y MySQL encendido en XAM
     pip install -r requirements.txt
     python app.py
 """
+import csv
+import io
 import os
 import re
 from contextlib import closing
@@ -41,7 +44,7 @@ import hmac
 
 from dotenv import load_dotenv
 from pymysql.err import IntegrityError, MySQLError
-from flask import Flask, g, jsonify, request
+from flask import Flask, Response, g, jsonify, request
 from flask_cors import CORS
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.exceptions import HTTPException
@@ -74,7 +77,8 @@ app.json.ensure_ascii = False
 # Si no se define (en la compu), se permite cualquier origen: es aceptable porque la API usa un
 # token en el encabezado Authorization y no cookies, así que otra página web no tiene ese token.
 ORIGENES_PERMITIDOS = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGENES", "").split(",") if o.strip()]
-CORS(app, resources={r"/api/*": {"origins": ORIGENES_PERMITIDOS or "*"}})
+# expose_headers deja que la página lea el nombre del archivo CSV que descarga el personal.
+CORS(app, resources={r"/api/*": {"origins": ORIGENES_PERMITIDOS or "*"}}, expose_headers=["Content-Disposition"])
 
 # Token firmado: cualquiera puede leerlo, pero nadie puede alterarlo sin SECRET_KEY.
 serializador = URLSafeTimedSerializer(SECRET_KEY, salt="token-api")
@@ -807,6 +811,44 @@ def api_personal_casos():
     return jsonify(ok=True, estados=ESTADOS, casos=casos, filtro=estatus,
                    reportes=[fila_para_tabla(r, fecha_local) for r in reportes],
                    total=len(reportes), conteo=conteo)
+
+
+COLUMNAS_CSV = [("folio", "Folio"), ("fecha", "Fecha"), ("colonia", "Colonia"),
+                ("nivel_nombre", "Nivel de riesgo"), ("estado_nombre", "Estatus")]
+
+
+def celda_csv(valor):
+    """Texto seguro para Excel: si empieza con = + - @ se le antepone ' para que no se lea como fórmula."""
+    valor = "" if valor is None else str(valor)
+    return "'" + valor if valor[:1] in ("=", "+", "-", "@") else valor
+
+
+@app.route("/api/personal/casos.csv")
+@token_requerido
+@personal_requerido
+def api_personal_casos_csv():
+    """Descarga los casos en CSV con las mismas columnas que la tabla del panel: folio, fecha, colonia,
+    nivel y estatus. No incluye usuarios, respuestas ni notas. ?estado= filtra igual que el panel."""
+    valor = request.args.get("estado", "").strip()
+    estatus = normalizar_estatus(valor) if valor else None
+    if valor and estatus is None:
+        permitidos = ", ".join(nombre for _, nombre in ESTATUS_PERMITIDOS)
+        return error_api(f"Estatus no válido. Usa uno de estos: {permitidos}.", 400)
+    with closing(conectar()) as db:
+        asegurar_evaluaciones(db)
+        asegurar_bitacora(db)
+        db.commit()
+        reportes = [fila_para_tabla(r, fecha_local) for r in consultar_reportes(db, estatus)]
+    salida = io.StringIO()
+    escritor = csv.writer(salida, lineterminator="\r\n")
+    escritor.writerow([titulo for _, titulo in COLUMNAS_CSV])
+    for r in reportes:
+        escritor.writerow([celda_csv(r[clave]) for clave, _ in COLUMNAS_CSV])
+    nombre = f"casos-{datetime.now().strftime('%Y%m%d-%H%M')}{'-' + estatus if estatus else ''}.csv"
+    # El BOM (\ufeff) hace que Excel lea bien los acentos.
+    return Response("\ufeff" + salida.getvalue(), mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{nombre}"',
+                             "Cache-Control": "no-store"})
 
 
 @app.route("/api/indicadores")

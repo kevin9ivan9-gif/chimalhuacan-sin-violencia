@@ -13,12 +13,13 @@ type Props = PropsMarco & {
   cargarCasos: (estado?: string) => Promise<Resultado & Partial<DatosPersonal>>;
   cambiarEstado: (folio: number, estado: string) => Promise<Resultado>;
   agregarNota: (folio: number, texto: string) => Promise<Resultado>;
+  descargarCsv: (estado?: string) => Promise<Resultado & { csv?: string; nombre?: string }>;
   dom?: import('expo/dom').DOMProps;
 };
 
 const LARGO_MAXIMO_NOTA = 1000;
 
-export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, ...marco }: Props) {
+export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, descargarCsv, ...marco }: Props) {
   const [casos, setCasos] = useState<CasoPersonal[] | null>(null);
   const [estados, setEstados] = useState<Estado[]>([]);
   const [reportes, setReportes] = useState<ReportePersonal[]>([]);
@@ -31,6 +32,8 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, 
   const [guardando, setGuardando] = useState<number | null>(null);
   const [borradores, setBorradores] = useState<Record<number, string>>({});
   const [guardandoNota, setGuardandoNota] = useState<number | null>(null);
+  const [descargando, setDescargando] = useState(false);
+  const [mensajeCsv, setMensajeCsv] = useState<{ texto: string; esError: boolean } | null>(null);
   const [mensajesNota, setMensajesNota] = useState<Record<number, { texto: string; esError: boolean }>>({});
 
   // El filtro se aplica en el servidor (SELECT ... WHERE estado = %s), no en el navegador.
@@ -91,6 +94,27 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, 
     }
   };
 
+  // Flask arma el CSV (solo personal); aquí solo se guarda como archivo con el filtro elegido.
+  const descargar = async () => {
+    setMensajeCsv(null);
+    setDescargando(true);
+    const resultado = await descargarCsv(filtro);
+    setDescargando(false);
+    if (!resultado.ok || resultado.csv === undefined) {
+      setMensajeCsv({ texto: resultado.error ?? 'No se pudo descargar el archivo.', esError: true });
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([resultado.csv], { type: 'text/csv;charset=utf-8' }));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = resultado.nombre ?? 'casos.csv';
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMensajeCsv({ texto: `Se descargó ${enlace.download}.`, esError: false });
+  };
+
   const visibles = casos ?? [];
 
   return (
@@ -133,7 +157,12 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, 
                   </option>
                 ))}
               </select>
+              <button type="button" className="btn sec descargar" onClick={descargar} disabled={descargando || consultando} aria-busy={descargando}>
+                {descargando ? 'Preparando...' : 'Descargar CSV'}
+              </button>
             </div>
+            <p className="nota csv-nota">El CSV trae solo lo que muestra la tabla (folio, fecha, colonia, nivel y estatus) con el filtro elegido; no incluye usuarios, respuestas ni notas.</p>
+            {mensajeCsv && <p className={mensajeCsv.esError ? 'alert' : 'alert ok'} role="status">{mensajeCsv.texto}</p>}
             <div className="tabla-desplazable">
               <table className="tabla-reportes">
                 <caption className="visualmente-oculto">Reportes {filtro ? `con estatus ${filtro}` : 'de todos los estatus'}</caption>
@@ -279,6 +308,9 @@ const CSS = `
 .card{scroll-margin-top:calc(var(--alto-barra) + 16px)}
 .filtro,.cambio{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .filtro select,.cambio select{width:auto;min-width:200px}
+.filtro .descargar{min-height:50px;margin-left:auto}
+.csv-nota{margin:0}
+.reportes > .alert{margin:0}
 .filtro{padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-1)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .caso-titulo h2{margin:0;font-size:1.5rem;letter-spacing:-.025em}

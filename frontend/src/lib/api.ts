@@ -279,6 +279,31 @@ export function obtenerCasosPersonal(estado = '') {
   return pedir<DatosPersonal>(`/api/personal/casos${filtro}`);
 }
 
+// Descarga la tabla de casos en CSV (solo personal). Devuelve el texto y el nombre del archivo;
+// la pantalla arma la descarga. Si Flask responde con error (403, 401...), llega como { ok: false, error }.
+export async function descargarCasosCsv(estado = ''): Promise<Resultado & { csv?: string; nombre?: string }> {
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), TIEMPO_MAXIMO);
+  try {
+    const token = await leerToken();
+    const filtro = estado ? `?estado=${encodeURIComponent(estado)}` : '';
+    const respuesta = await fetch(`${API_URL}/api/personal/casos.csv${filtro}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      signal: control.signal,
+    });
+    if (!respuesta.ok || !(respuesta.headers.get('Content-Type') ?? '').includes('text/csv')) {
+      const datos = await respuesta.json().catch(() => ({}));
+      return { ok: false, error: datos.error ?? 'No se pudo descargar el archivo.' };
+    }
+    const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get('Content-Disposition') ?? '')?.[1] ?? 'casos.csv';
+    return { ok: true, csv: await respuesta.text(), nombre };
+  } catch {
+    return { ok: false, error: SIN_CONEXION };
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
 export function cambiarEstadoCaso(folio: number, estado: string) {
   return pedir<{ estado_nombre: string }>(`/api/personal/casos/${folio}/estado`, { estado });
 }
