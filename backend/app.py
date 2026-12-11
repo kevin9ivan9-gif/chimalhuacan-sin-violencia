@@ -18,6 +18,8 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     GET  /api/personal/casos    casos con su bitácora; ?estado=Recibido filtra por estatus (solo personal)
     POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
     GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
+    GET  /api/personal/usuarios cuentas con rol, fecha y casos; ?buscar=texto filtra (solo personal)
+    POST /api/personal/usuarios/<id>/rol  cambia el rol comun <-> personal (solo personal)
 
 GET / solo responde que la API está encendida: la página web es el frontend de Expo.
 
@@ -848,6 +850,77 @@ def api_personal_cambiar_estado(folio):
         registrar_estado(db, folio, estado, autor=g.usuario, visto=0)
         db.commit()
     return jsonify(ok=True, folio=folio, estado=estado, estado_nombre=NOMBRE_ESTADO[estado])
+
+
+# ---------------------------------------------------------------------------
+# Gestión de usuarios (solo personal)
+# ---------------------------------------------------------------------------
+ROLES_DE_CUENTA = {ROL_COMUN: "Común", ROL_PERSONAL: "Personal"}
+MAXIMO_USUARIOS = 500
+
+
+def escapar_like(valor):
+    """Escapa %, _ y \\ para que se busquen como letras normales dentro de LIKE."""
+    return valor.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+@app.route("/api/personal/usuarios")
+@token_requerido
+@personal_requerido
+def api_personal_usuarios():
+    """Cuentas con su rol, fecha de creación y cuántos casos han registrado.
+    ?buscar=texto muestra solo los usuarios cuyo nombre contiene ese texto. No devuelve contraseñas."""
+    buscar = request.args.get("buscar", "").strip()[:40]
+    condicion, parametros = "", []
+    if buscar:
+        condicion = "WHERE u.usuario COLLATE utf8mb4_general_ci LIKE %s"
+        parametros.append(f"%{escapar_like(buscar)}%")
+    with closing(conectar()) as db:
+        filas = db.execute(f"""
+            SELECT u.id, u.usuario, u.rol, u.creado,
+                   (SELECT COUNT(*) FROM detecciones d WHERE d.usuario = u.usuario) AS casos
+            FROM usuarios u {condicion}
+            ORDER BY u.usuario LIMIT {MAXIMO_USUARIOS}
+        """, parametros).fetchall()
+        total_personal = db.execute("SELECT COUNT(*) AS n FROM usuarios WHERE rol = %s",
+                                    (ROL_PERSONAL,)).fetchone()["n"]
+    return jsonify(ok=True, buscar=buscar, total_personal=total_personal, roles=ROLES_DE_CUENTA,
+                   usuarios=[{"id": f["id"], "usuario": f["usuario"], "rol": f["rol"],
+                              "rol_nombre": ROLES_DE_CUENTA.get(f["rol"], f["rol"]),
+                              "creado": fecha_local(f["creado"]), "casos": int(f["casos"]),
+                              "soy_yo": f["usuario"] == g.usuario} for f in filas])
+
+
+@app.route("/api/personal/usuarios/<int:usuario_id>/rol", methods=["POST"])
+@token_requerido
+@personal_requerido
+def api_personal_cambiar_rol(usuario_id):
+    """Cambia el rol de una cuenta entre comun y personal. Espera: { rol: "personal" }
+
+    Nadie puede quitarse el rol de personal a sí mismo, y no se le puede quitar al último personal,
+    para que siempre quede alguien que pueda entrar al panel. El cambio vale desde la siguiente
+    petición de esa persona, porque el rol se lee de la base cada vez."""
+    rol = texto(leer_json(), "rol")
+    if rol not in ROLES_DE_CUENTA:
+        return error_api("Elige un rol válido: comun o personal.", 400)
+    with closing(conectar()) as db:
+        # FOR UPDATE bloquea estas filas hasta el commit: si dos personas del personal se quitan el rol
+        # al mismo tiempo, la segunda espera y ya ve el resultado de la primera.
+        personal = db.execute("SELECT id FROM usuarios WHERE rol = %s FOR UPDATE", (ROL_PERSONAL,)).fetchall()
+        cuenta = db.execute("SELECT id, usuario, rol FROM usuarios WHERE id = %s FOR UPDATE",
+                            (usuario_id,)).fetchone()
+        if not cuenta:
+            return error_api("No encontramos esa cuenta.", 404)
+        if cuenta["rol"] == rol:
+            return error_api("La cuenta ya tiene ese rol.", 400)
+        if rol == ROL_COMUN:
+            if cuenta["usuario"] == g.usuario:
+                return error_api("No puedes quitarte a ti mismo el rol de personal.", 400)
+            if len(personal) <= 1:
+                return error_api("No se puede quitar el rol al último usuario de personal.", 400)
+        db.execute("UPDATE usuarios SET rol = %s WHERE id = %s", (rol, usuario_id))
+        db.commit()
+    return jsonify(ok=True, id=usuario_id, usuario=cuenta["usuario"], rol=rol, rol_nombre=ROLES_DE_CUENTA[rol])
 
 
 @app.route("/")

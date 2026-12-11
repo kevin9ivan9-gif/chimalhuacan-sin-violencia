@@ -1,4 +1,5 @@
-// Marco de las pantallas con sesión: barra fija (911/089 y menú), avisos del caso, barra de pasos,
+// Marco de las pantallas con sesión: barra fija (911/089 y menú; Panel, Indicadores y Usuarios solo
+// se muestran al personal, pero quien protege los datos es Flask con @personal_requerido), avisos del caso, barra de pasos,
 // ilustración opcional y pie de página. No lleva 'use dom' porque se usa DENTRO de los DOM components.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter, type Href } from 'expo-router';
@@ -91,6 +92,7 @@ export default function MarcoProceso({ usuario, rol, paso, pantalla, dibujo, lla
           <button type="button" onClick={() => ir('/seguimiento')}>Mis casos</button>
           {rol === 'personal' && <button type="button" onClick={() => ir('/personal')}>Panel de personal</button>}
           {rol === 'personal' && <button type="button" onClick={() => ir('/indicadores')}>Indicadores</button>}
+          {rol === 'personal' && <button type="button" onClick={() => ir('/usuarios')}>Usuarios</button>}
           <button type="button" onClick={() => ir('/cuenta')}>Contraseña</button>
           <span className="nombre" title="Sesión iniciada">{usuario}</span>
           <button type="button" className="salir" onClick={cerrarSesion}>Salir</button>

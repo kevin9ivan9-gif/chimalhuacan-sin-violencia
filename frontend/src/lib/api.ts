@@ -169,6 +169,23 @@ export type DatosPersonal = {
   conteo: Record<string, number>;
 };
 
+// Una cuenta en Gestión de usuarios (solo personal). Nunca trae la contraseña.
+export type CuentaUsuario = {
+  id: number;
+  usuario: string;
+  rol: string;
+  rol_nombre: string;
+  creado: string;
+  casos: number;
+  soy_yo: boolean;
+};
+
+export type DatosUsuarios = {
+  buscar: string;
+  total_personal: number;
+  usuarios: CuentaUsuario[];
+};
+
 export type Aviso ={ id: number; folio: number; estado: string; fecha: string };
 
 const FOLIO_VALIDO = /^\d+$/;
@@ -261,6 +278,16 @@ export function obtenerCasosPersonal(estado = '') {
 
 export function cambiarEstadoCaso(folio: number, estado: string) {
   return pedir<{ estado_nombre: string }>(`/api/personal/casos/${folio}/estado`, { estado });
+}
+
+// La búsqueda viaja en la dirección (?buscar=texto) y Flask la hace con LIKE y parámetros.
+export function obtenerUsuarios(buscar = '') {
+  const filtro = buscar.trim() ? `?buscar=${encodeURIComponent(buscar.trim())}` : '';
+  return pedir<DatosUsuarios>(`/api/personal/usuarios${filtro}`);
+}
+
+export function cambiarRolUsuario(id: number, rol: string) {
+  return pedir<{ usuario: string; rol: string; rol_nombre: string }>(`/api/personal/usuarios/${id}/rol`, { rol });
 }
 
 export function obtenerIndicadores() {

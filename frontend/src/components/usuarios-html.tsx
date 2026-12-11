@@ -1,0 +1,221 @@
+'use dom';
+
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+
+import type { CuentaUsuario, DatosUsuarios, Resultado } from '@/lib/api';
+import MarcoProceso, { type PropsMarco } from './marco-proceso';
+import { alcance } from './alcance';
+import { Llave } from './ilustraciones';
+
+type Props = PropsMarco & {
+  cargarUsuarios: (buscar?: string) => Promise<Resultado & Partial<DatosUsuarios>>;
+  cambiarRol: (id: number, rol: string) => Promise<Resultado & { usuario?: string; rol_nombre?: string }>;
+  dom?: import('expo/dom').DOMProps;
+};
+
+// Gestión de usuarios: solo personal. Si una cuenta común entra a esta dirección, Flask responde 403
+// y la pantalla solo muestra ese aviso; aquí no se decide quién puede ver la lista.
+export default function UsuariosHTML({ cargarUsuarios, cambiarRol, ...marco }: Props) {
+  const [usuarios, setUsuarios] = useState<CuentaUsuario[] | null>(null);
+  const [totalPersonal, setTotalPersonal] = useState(0);
+  const [texto, setTexto] = useState('');
+  const [buscado, setBuscado] = useState('');
+  const [consultando, setConsultando] = useState(false);
+  const [error, setError] = useState('');
+  const [confirmando, setConfirmando] = useState<number | null>(null);
+  const [guardando, setGuardando] = useState<number | null>(null);
+  const [mensaje, setMensaje] = useState<{ texto: string; esError: boolean } | null>(null);
+
+  const cargar = useCallback(async () => {
+    setError('');
+    setConsultando(true);
+    const resultado = await cargarUsuarios(buscado);
+    setConsultando(false);
+    if (resultado.ok) {
+      setUsuarios(resultado.usuarios ?? []);
+      setTotalPersonal(resultado.total_personal ?? 0);
+    } else {
+      setError(resultado.error ?? 'No se pudieron cargar las cuentas.');
+    }
+  }, [cargarUsuarios, buscado]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  const buscar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setMensaje(null);
+    setConfirmando(null);
+    setBuscado(texto.trim());
+  };
+
+  const limpiar = () => {
+    setTexto('');
+    setBuscado('');
+    setMensaje(null);
+    setConfirmando(null);
+  };
+
+  const guardar = async (cuenta: CuentaUsuario) => {
+    const nuevo = cuenta.rol === 'personal' ? 'comun' : 'personal';
+    setGuardando(cuenta.id);
+    const resultado = await cambiarRol(cuenta.id, nuevo);
+    setGuardando(null);
+    setConfirmando(null);
+    if (resultado.ok) {
+      setMensaje({ texto: `${cuenta.usuario} ahora tiene el rol ${resultado.rol_nombre ?? nuevo}.`, esError: false });
+      await cargar();
+    } else {
+      setMensaje({ texto: resultado.error ?? 'No se pudo cambiar el rol.', esError: true });
+    }
+  };
+
+  // Mismas reglas que Flask, solo para no ofrecer un botón que la API va a rechazar.
+  const motivoBloqueo = (cuenta: CuentaUsuario) => {
+    if (cuenta.rol !== 'personal') return '';
+    if (cuenta.soy_yo) return 'No puedes quitarte tu propio rol.';
+    if (totalPersonal <= 1) return 'Es el único usuario de personal.';
+    return '';
+  };
+
+  return (
+    <MarcoProceso {...marco} pantalla="s-usuarios" dibujo={<Llave />}>
+      <style>{alcance('.s-usuarios', CSS)}</style>
+
+      <p className="etiqueta-seccion">Solo personal</p>
+      <h1>Gestión de usuarios</h1>
+      <p className="lead">Cuentas registradas, su rol y cuántos casos han hecho. Aquí puedes dar o quitar el rol de personal.</p>
+      <p className="aviso-escolar" role="note">
+        <strong>Con cuidado.</strong> El personal puede ver todos los casos. Nadie puede quitarse su propio rol, y siempre debe quedar al menos un usuario de personal.
+      </p>
+
+      {error !== '' && (
+        <div className="contenido">
+          <p className="alert" role="alert">{error}</p>
+          <div className="fin">
+            <button type="button" className="btn" onClick={cargar}>Reintentar</button>
+          </div>
+        </div>
+      )}
+      {!usuarios && error === '' && <p className="cargando" role="status">Cargando cuentas...</p>}
+
+      {usuarios && error === '' && (
+        <div className="contenido">
+          <form className="buscador" role="search" onSubmit={buscar}>
+            <label htmlFor="buscar">Buscar por nombre de usuario</label>
+            <div className="buscador-fila">
+              <input
+                type="search"
+                id="buscar"
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                maxLength={40}
+                autoCapitalize="none"
+                placeholder="Por ejemplo: ana"
+              />
+              <button type="submit" className="btn" disabled={consultando}>Buscar</button>
+              {buscado !== '' && <button type="button" className="btn sec" onClick={limpiar}>Ver todas</button>}
+            </div>
+          </form>
+
+          <div className="cabeza">
+            <h2>Cuentas</h2>
+            <p className="contador" role="status" aria-live="polite">
+              {consultando
+                ? 'Consultando...'
+                : `${usuarios.length} ${usuarios.length === 1 ? 'cuenta' : 'cuentas'}${buscado ? ` con «${buscado}»` : ''} · ${totalPersonal} de personal en total`}
+            </p>
+          </div>
+          {mensaje && <p className={mensaje.esError ? 'alert' : 'alert ok'} role="status">{mensaje.texto}</p>}
+
+          <div className="tabla-desplazable">
+            <table className="tabla-usuarios">
+              <caption className="visualmente-oculto">Cuentas registradas</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Usuario</th>
+                  <th scope="col">Rol</th>
+                  <th scope="col">Cuenta creada</th>
+                  <th scope="col">Casos</th>
+                  <th scope="col">Cambiar rol</th>
+                </tr>
+              </thead>
+              <tbody>
+                {usuarios.map((cuenta) => {
+                  const bloqueo = motivoBloqueo(cuenta);
+                  const accion = cuenta.rol === 'personal' ? 'Quitar rol de personal' : 'Hacer personal';
+                  return (
+                    <tr key={cuenta.id}>
+                      <th scope="row">
+                        {cuenta.usuario}
+                        {cuenta.soy_yo && <span className="tu"> (tú)</span>}
+                      </th>
+                      <td><span className={cuenta.rol === 'personal' ? 'rol personal' : 'rol'}>{cuenta.rol_nombre}</span></td>
+                      <td>{cuenta.creado}</td>
+                      <td>{cuenta.casos}</td>
+                      <td>
+                        {bloqueo !== '' ? (
+                          <span className="bloqueo">{bloqueo}</span>
+                        ) : confirmando === cuenta.id ? (
+                          <span className="confirmar">
+                            <span>¿{accion.toLowerCase()} a {cuenta.usuario}?</span>
+                            <button type="button" className="mini" disabled={guardando === cuenta.id} onClick={() => guardar(cuenta)}>
+                              {guardando === cuenta.id ? 'Guardando...' : 'Sí, cambiar'}
+                            </button>
+                            <button type="button" className="mini sec" onClick={() => setConfirmando(null)}>Cancelar</button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="mini sec"
+                            onClick={() => {
+                              setMensaje(null);
+                              setConfirmando(cuenta.id);
+                            }}
+                          >
+                            {accion}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {usuarios.length === 0 && (
+                  <tr><td colSpan={5} className="vacio">No hay cuentas con ese nombre.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </MarcoProceso>
+  );
+}
+
+const CSS = `
+.buscador{display:grid;gap:8px;padding:16px 20px;background:var(--superficie);border:1px solid var(--linea);border-radius:var(--radio)}
+.buscador-fila{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.buscador-fila input{flex:1;min-width:200px;width:auto}
+.cabeza{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+.cabeza h2{margin:0}
+.contador{margin:0;font:600 .95rem var(--letra-texto);color:var(--acento)}
+.tabla-desplazable{overflow-x:auto;border:1px solid var(--linea);border-radius:var(--radio)}
+.tabla-usuarios{width:100%;min-width:680px;border-collapse:collapse;font-size:.98rem}
+.tabla-usuarios thead th{text-align:left;font:600 .8rem/1.3 var(--letra-texto);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-suave);background:var(--papel-2);padding:12px 16px;border-bottom:1px solid var(--linea)}
+.tabla-usuarios td,.tabla-usuarios tbody th{padding:12px 16px;border-bottom:1px solid var(--linea);color:var(--tinta);vertical-align:middle;text-align:left}
+.tabla-usuarios tbody th{font-weight:600;color:var(--titulo);overflow-wrap:anywhere}
+.tabla-usuarios tbody tr:last-child td,.tabla-usuarios tbody tr:last-child th{border-bottom:0}
+.tabla-usuarios tbody tr:hover td,.tabla-usuarios tbody tr:hover th{background:var(--superficie)}
+.tu{font-weight:400;color:var(--tinta-suave)}
+.rol{display:inline-block;padding:2px 10px;border:1px solid var(--linea-fuerte);border-radius:var(--radio-chico);font-size:.88rem;font-weight:600;color:var(--tinta)}
+.rol.personal{border-color:var(--acento);color:var(--acento)}
+.bloqueo{font-size:.88rem;color:var(--tinta-suave)}
+.confirmar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.92rem}
+.mini{min-height:40px;padding:6px 14px;border:1.5px solid var(--principal);border-radius:var(--radio-chico);background:var(--principal);color:var(--sobre-principal);font:600 .92rem var(--letra-texto);cursor:pointer}
+.mini.sec{background:transparent;color:var(--principal)}
+.mini:hover{background:var(--principal-hover);border-color:var(--principal-hover);color:var(--sobre-principal)}
+.mini:disabled{opacity:.5;cursor:not-allowed}
+.vacio{text-align:center;color:var(--tinta-suave);padding:24px}
+.contenido > .alert{margin:0}
+`;
