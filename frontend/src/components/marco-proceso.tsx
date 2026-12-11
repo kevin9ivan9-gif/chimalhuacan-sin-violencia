@@ -129,7 +129,8 @@ export default function MarcoProceso({ usuario, rol, paso, pantalla, dibujo, lla
       </div>
 
       <main className="wrap principal">
-        {dibujo && <div className="dibujo-pantalla" aria-hidden="true">{dibujo}</div>}
+        <div className="resplandor" aria-hidden="true" />
+        {dibujo && <div className="dibujo-pantalla" aria-hidden="true"><div className="flota">{dibujo}</div></div>}
         <div className="aparece">{children}</div>
       </main>
 
@@ -180,21 +181,33 @@ const CSS = `
 
 /* Barra de pasos: sencilla, con línea inferior en el paso actual */
 .pasos{list-style:none;margin:0;padding:18px 0 0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--linea)}
-.pasos li{flex:1 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px 12px;color:var(--tinta-suave);font-size:.92rem;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
-.pasos .numero{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--linea-fuerte);font:500 .85rem var(--letra-titulo)}
+.pasos li{flex:1 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px 12px;color:var(--tinta-suave);font-size:.92rem;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .2s ease}
+.pasos .numero{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--linea-fuerte);font:500 .85rem var(--letra-titulo);transition:background-color .25s ease,border-color .25s ease,box-shadow .25s ease}
 .pasos li.hecho{color:var(--tinta)}
 .pasos li.hecho .numero{border-color:var(--principal);color:var(--principal)}
 .pasos li.on{color:var(--titulo);font-weight:600;border-bottom-color:var(--principal)}
-.pasos li.on .numero{background:var(--principal);border-color:var(--principal);color:var(--sobre-principal)}
+.pasos li.on .numero{background:var(--principal);border-color:var(--principal);color:var(--sobre-principal);box-shadow:0 0 0 5px var(--brillo-principal)}
+.pasos li.hecho .numero{background:var(--principal-suave)}
+/* La línea bajo el paso actual crece desde el centro al abrir la pantalla */
+.pasos li.on{position:relative;border-bottom-color:transparent}
+.pasos li.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--principal),var(--acento));transform-origin:center}
+@media (prefers-reduced-motion:no-preference){.pasos li.on::after{animation:crecer .6s var(--curva) both}}
+@keyframes crecer{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 
 .principal{flex:1 0 auto;position:relative;padding-top:40px;padding-bottom:24px}
+/* Brillo suave detrás del título y la ilustración, con los mismos colores del tema */
+.resplandor{position:absolute;inset:0;pointer-events:none;z-index:0}
+.resplandor::before,.resplandor::after{content:"";position:absolute;border-radius:50%}
+.resplandor::before{right:-40px;top:0;width:560px;height:380px;background:radial-gradient(closest-side,var(--brillo-principal),transparent)}
+.resplandor::after{left:-120px;top:-10px;width:460px;height:300px;background:radial-gradient(closest-side,var(--brillo-acento),transparent)}
+.principal > .aparece{position:relative;z-index:1}
 @media (min-width:960px){.principal{padding-top:56px}}
 /* Ilustración de la pantalla: arriba a la derecha, sin tapar el título (que mide como máximo ~60ch) */
 .dibujo-pantalla{display:none}
-@media (min-width:1080px){.dibujo-pantalla{display:block;position:absolute;right:40px;top:48px;width:200px;opacity:.95;pointer-events:none}}
+@media (min-width:1080px){.dibujo-pantalla{display:block;position:absolute;right:40px;top:48px;width:210px;opacity:.95;pointer-events:none;z-index:1}}
 @media (min-width:1080px){.principal h1,.principal .lead{max-width:min(var(--ancho-lectura),calc(100% - 240px))}}
 
-.pie-pagina{margin-top:40px;border-top:1px solid var(--linea);color:var(--tinta-suave);font-size:.92rem}
+.pie-pagina{margin-top:40px;border-top:1px solid var(--linea);color:var(--tinta-suave);font-size:.92rem;background:linear-gradient(180deg,var(--papel-2),var(--papel))}
 .pie-fila{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 40px;padding-top:26px;padding-bottom:32px}
 .pie-fila p{margin:0;flex:1;min-width:240px}
 `;

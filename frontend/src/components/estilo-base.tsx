@@ -30,6 +30,12 @@ const CSS = `
   --error:#EE9C92;--error-fondo:#3A221E;--bien:#9CC4A3;--bien-fondo:#1F2C22;
   --aviso-fondo:#33291A;--aviso-borde:#B98A3E;--aviso-tinta:#E9C887;
   --foco:#86BDB4;
+  /* Brillos y sombras: los mismos verde agua y coral, muy transparentes, para dar profundidad */
+  --brillo-principal:rgba(134,189,180,.16);--brillo-acento:rgba(229,156,126,.14);
+  --borde-vivo:rgba(134,189,180,.45);
+  --sombra-tarjeta:0 1px 0 rgba(242,233,220,.04) inset,0 18px 40px -28px rgba(0,0,0,.85);
+  --sombra-alta:0 1px 0 rgba(242,233,220,.06) inset,0 26px 50px -26px rgba(0,0,0,.9),0 0 0 1px var(--borde-vivo);
+  --curva:cubic-bezier(.2,.7,.2,1);
   /* Tipografía */
   --letra-titulo:"Fraunces",Georgia,"Times New Roman",serif;
   --letra-texto:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -82,14 +88,15 @@ p{margin:0 0 var(--esp-3)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--esp-2);min-height:52px;padding:12px 24px;
   border:1.5px solid var(--principal);border-radius:var(--radio);background:var(--principal);color:var(--sobre-principal);
   font:600 1.02rem/1.2 var(--letra-texto);text-align:center;text-decoration:none;cursor:pointer;
-  transition:background-color .15s ease,border-color .15s ease,color .15s ease}
-.btn:hover{background:var(--principal-hover);border-color:var(--principal-hover)}
-.btn:active{transform:translateY(1px)}
+  transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .2s var(--curva),box-shadow .2s ease}
+.btn:hover{background:var(--principal-hover);border-color:var(--principal-hover);transform:translateY(-2px);box-shadow:0 12px 26px -14px var(--principal)}
+.btn:active{transform:translateY(0);box-shadow:none}
 .btn.sec{background:transparent;color:var(--principal)}
 .btn.sec:hover{background:var(--principal-suave)}
 .btn.alerta{background:var(--acento);border-color:var(--acento);color:var(--sobre-acento)}
-.btn.alerta:hover{background:var(--acento-hover);border-color:var(--acento-hover)}
-.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed;transform:none}
+.btn.sec:hover{box-shadow:0 12px 26px -18px var(--principal)}
+.btn.alerta:hover{background:var(--acento-hover);border-color:var(--acento-hover);box-shadow:0 12px 26px -14px var(--acento)}
+.btn:disabled,.btn[aria-disabled=true]{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 .btn[aria-busy=true]::before{content:"";width:1em;height:1em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:girar .7s linear infinite}
 @media (max-width:519px){.btn{min-height:54px}}
 .enlace,.enlace-azul{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--principal);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -109,6 +116,7 @@ select{padding-right:42px;cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%2386BDB4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 16px center}
 select option{background:var(--superficie);color:var(--titulo)}
+input[type=text]:hover,input[type=password]:hover,input[type=search]:hover,select:hover,textarea:hover{border-color:var(--tinta-suave)}
 input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,input[type=email]:focus,select:focus,textarea:focus{outline:none;border-color:var(--principal);box-shadow:0 0 0 3px var(--principal-suave)}
 input:user-invalid,select:user-invalid,input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--error);box-shadow:0 0 0 3px var(--error-fondo)}
 input[type=search]::-webkit-search-cancel-button{filter:invert(.8)}
@@ -130,8 +138,12 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .pass button:hover{background:var(--principal-suave)}
 .ayuda{display:block;font-weight:400;color:var(--tinta-suave);font-size:.88rem;margin-top:4px}
 
-/* Tarjetas: superficie con línea fina, sin sombra */
-.card{background:var(--superficie);border:1px solid var(--linea);border-radius:var(--radio);padding:clamp(18px,3vw,28px)}
+/* Tarjetas: superficie con línea fina, un brillo apenas visible arriba y sombra suave */
+.card{background:linear-gradient(180deg,rgba(242,233,220,.025),rgba(242,233,220,0) 120px),var(--superficie);border:1px solid var(--linea);border-radius:calc(var(--radio) + 4px);
+  padding:clamp(18px,3vw,28px);box-shadow:var(--sombra-tarjeta);transition:border-color .25s ease,box-shadow .25s ease,transform .25s var(--curva)}
+.card:hover{border-color:var(--linea-fuerte)}
+/* Tarjeta que se puede tocar o que invita a leerla: se levanta un poco al pasar el mouse */
+.tarjeta-viva:hover{transform:translateY(-3px);box-shadow:var(--sombra-alta);border-color:transparent}
 .card h2{margin-bottom:var(--esp-2)}
 
 /* Avisos. Coral para alertas reales y emergencias; ámbar para apoyo */
@@ -156,6 +168,28 @@ input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px s
 .ilus .r-acento{fill:var(--acento);stroke:none}
 .ilus .r-sol{fill:var(--acento-suave);stroke:var(--acento);stroke-width:1.5}
 .ilus .r-principal{fill:var(--principal-suave);stroke:var(--principal);stroke-width:1.5}
+
+/* Estado vacío: ilustración, título y una acción, centrados */
+.vacio-ilustrado{display:grid;justify-items:center;text-align:center;gap:6px;padding:clamp(28px,5vw,48px) clamp(18px,4vw,40px)}
+.vacio-ilustrado .ilus{width:min(220px,62%);margin-bottom:8px}
+.vacio-ilustrado p{max-width:44ch;color:var(--tinta-suave)}
+.vacio-ilustrado .btn{margin-top:10px}
+
+/* Animaciones de las ilustraciones: el camino punteado avanza, el sol respira y el dibujo flota.
+   Solo con movimiento permitido; con "reducir movimiento" se quedan quietas. */
+@media (prefers-reduced-motion:no-preference){
+  .ilus .t-punteado{animation:avanzar 2.6s linear infinite}
+  .ilus .r-sol{transform-box:fill-box;transform-origin:center;animation:respirar 5s ease-in-out infinite}
+  .flota{animation:flotar 7s ease-in-out infinite}
+  /* Secciones que aparecen al desplazarse (sin JavaScript; si el navegador no lo soporta, se ven normal) */
+  @supports (animation-timeline:view()){
+    .revela{animation:revelar linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+  }
+}
+@keyframes avanzar{to{stroke-dashoffset:-18}}
+@keyframes respirar{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes flotar{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes revelar{from{opacity:.001;transform:translateY(26px)}to{opacity:1;transform:none}}
 
 /* Estados de carga */
 .cargando{display:flex;align-items:center;gap:var(--esp-3);color:var(--tinta-suave);padding:var(--esp-4) 0}

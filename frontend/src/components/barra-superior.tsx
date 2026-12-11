@@ -43,7 +43,8 @@ export default function BarraSuperior({ llamar, children }: Props) {
 }
 
 const CSS = `
-.barra-superior{position:sticky;top:0;z-index:40;background:var(--papel);border-bottom:1px solid var(--linea)}
+.barra-superior{position:sticky;top:0;z-index:40;background:rgba(29,25,21,.9);border-bottom:1px solid var(--linea);
+  -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 .barra-contenedor{width:100%;max-width:var(--ancho-pagina);margin:0 auto;padding:0 16px}
 @media (min-width:760px){.barra-contenedor{padding:0 40px}}
 
@@ -53,8 +54,9 @@ const CSS = `
 .urgente p{margin:0;font-size:.98rem;color:var(--titulo);max-width:none}
 .urgente-botones{display:flex;gap:8px;flex:none}
 .tel{min-height:40px;padding:6px 14px;border-radius:var(--radio-chico);border:1.5px solid var(--acento);background:transparent;color:var(--acento);
-  font:700 .98rem/1.1 var(--letra-texto);cursor:pointer;white-space:nowrap;transition:background-color .15s ease}
-.tel:hover{background:var(--superficie)}
+  font:700 .98rem/1.1 var(--letra-texto);cursor:pointer;white-space:nowrap;transition:background-color .2s ease,transform .2s var(--curva),box-shadow .2s ease}
+.tel:hover{transform:translateY(-1px);box-shadow:0 10px 22px -14px var(--acento)}
+.tel:not(.tel-fuerte):hover{background:var(--superficie)}
 .tel-fuerte{background:var(--acento);color:var(--sobre-acento)}
 .tel-fuerte:hover{background:var(--acento-hover)}
 .corto{display:none}
