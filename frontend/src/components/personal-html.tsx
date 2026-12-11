@@ -12,10 +12,13 @@ type Estado = { clave: string; nombre: string };
 type Props = PropsMarco & {
   cargarCasos: (estado?: string) => Promise<Resultado & Partial<DatosPersonal>>;
   cambiarEstado: (folio: number, estado: string) => Promise<Resultado>;
+  agregarNota: (folio: number, texto: string) => Promise<Resultado>;
   dom?: import('expo/dom').DOMProps;
 };
 
-export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: Props) {
+const LARGO_MAXIMO_NOTA = 1000;
+
+export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, ...marco }: Props) {
   const [casos, setCasos] = useState<CasoPersonal[] | null>(null);
   const [estados, setEstados] = useState<Estado[]>([]);
   const [reportes, setReportes] = useState<ReportePersonal[]>([]);
@@ -26,6 +29,9 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
   const [elegidos, setElegidos] = useState<Record<number, string>>({});
   const [mensajes, setMensajes] = useState<Record<number, { texto: string; esError: boolean }>>({});
   const [guardando, setGuardando] = useState<number | null>(null);
+  const [borradores, setBorradores] = useState<Record<number, string>>({});
+  const [guardandoNota, setGuardandoNota] = useState<number | null>(null);
+  const [mensajesNota, setMensajesNota] = useState<Record<number, { texto: string; esError: boolean }>>({});
 
   // El filtro se aplica en el servidor (SELECT ... WHERE estado = %s), no en el navegador.
   const cargar = useCallback(async () => {
@@ -64,6 +70,24 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
         ...actuales,
         [caso.folio]: { texto: resultado.error ?? 'No se pudo guardar.', esError: true },
       }));
+    }
+  };
+
+  const guardarNota = async (folio: number) => {
+    const texto = (borradores[folio] ?? '').trim();
+    if (!texto) {
+      setMensajesNota((actuales) => ({ ...actuales, [folio]: { texto: 'Escribe la nota antes de guardarla.', esError: true } }));
+      return;
+    }
+    setGuardandoNota(folio);
+    const resultado = await agregarNota(folio, texto);
+    setGuardandoNota(null);
+    if (resultado.ok) {
+      setBorradores((actuales) => ({ ...actuales, [folio]: '' }));
+      setMensajesNota((actuales) => ({ ...actuales, [folio]: { texto: 'Nota guardada. Solo la ve el personal.', esError: false } }));
+      await cargar();
+    } else {
+      setMensajesNota((actuales) => ({ ...actuales, [folio]: { texto: resultado.error ?? 'No se pudo guardar la nota.', esError: true } }));
     }
   };
 
@@ -179,6 +203,44 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, ...marco }: P
                 </div>
                 {mensaje && <p className={mensaje.esError ? 'alert' : 'alert ok'} role="status">{mensaje.texto}</p>}
 
+                <section className="notas" aria-labelledby={`notas-${caso.folio}`}>
+                  <h3 id={`notas-${caso.folio}`}>Notas internas <span>· solo personal</span></h3>
+                  <p className="nota">La persona que hizo el reporte no ve estas notas. Se guardan con autor y fecha, y no se pueden borrar.</p>
+                  {caso.notas.length > 0 && (
+                    <ul className="lista-notas">
+                      {caso.notas.map((nota) => (
+                        <li key={nota.id}>
+                          <p className="nota-texto">{nota.texto}</p>
+                          <p className="nota-dato">{nota.autor} · {nota.fecha}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <label htmlFor={`nota-${caso.folio}`} className="visualmente-oculto">Nueva nota para el folio {caso.folio}</label>
+                  <textarea
+                    id={`nota-${caso.folio}`}
+                    rows={3}
+                    maxLength={LARGO_MAXIMO_NOTA}
+                    placeholder="Escribe una nota interna..."
+                    value={borradores[caso.folio] ?? ''}
+                    onChange={(e) => setBorradores({ ...borradores, [caso.folio]: e.target.value })}
+                  />
+                  <div className="nota-acciones">
+                    <span className="nota">{(borradores[caso.folio] ?? '').length}/{LARGO_MAXIMO_NOTA}</span>
+                    <button
+                      type="button"
+                      className="btn sec"
+                      disabled={guardandoNota === caso.folio || (borradores[caso.folio] ?? '').trim() === ''}
+                      onClick={() => guardarNota(caso.folio)}
+                    >
+                      {guardandoNota === caso.folio ? 'Guardando...' : 'Guardar nota'}
+                    </button>
+                  </div>
+                  {mensajesNota[caso.folio] && (
+                    <p className={mensajesNota[caso.folio].esError ? 'alert' : 'alert ok'} role="status">{mensajesNota[caso.folio].texto}</p>
+                  )}
+                </section>
+
                 <details>
                   <summary>Bitácora ({caso.bitacora.length})</summary>
                   <ul className="bitacora">
@@ -230,4 +292,17 @@ details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 summary{cursor:pointer;color:var(--blue);font-weight:700;font-size:.92rem}
 .bitacora{margin:10px 0 0;padding-left:20px;font-size:.9rem}
 .bitacora li{margin:6px 0;overflow-wrap:anywhere}
+/* Notas internas */
+.notas{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:10px}
+.notas h3{margin:0}
+.notas h3 span{font:600 .8rem var(--letra-texto);letter-spacing:.08em;text-transform:uppercase;color:var(--acento)}
+.notas > .nota{margin:0}
+.lista-notas{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lista-notas li{padding:10px 14px;background:var(--surface-2);border-left:3px solid var(--acento);border-radius:0 var(--radio-chico) var(--radio-chico) 0}
+.nota-texto{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--titulo)}
+.nota-dato{margin:4px 0 0;font-size:.85rem;color:var(--tinta-suave)}
+.notas textarea{min-height:90px;resize:vertical}
+.nota-acciones{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.nota-acciones .btn{min-height:44px}
+.notas .alert{margin:0}
 `;

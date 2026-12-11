@@ -123,7 +123,10 @@ export type CasoPersonal = Caso & {
   usuario: string;
   colonia: string;
   bitacora: { estado: string; autor: string; fecha: string }[];
+  notas: NotaInterna[]; // solo llegan en /api/personal/casos; Dé seguimiento nunca las recibe
 };
+
+export type NotaInterna = { id: number; autor: string; texto: string; fecha: string };
 
 // valor es null cuando la cifra se oculta por privacidad; texto siempre trae lo que se muestra.
 export type Cifra = { etiqueta: string; valor: number | null; texto: string };
@@ -278,6 +281,10 @@ export function obtenerCasosPersonal(estado = '') {
 
 export function cambiarEstadoCaso(folio: number, estado: string) {
   return pedir<{ estado_nombre: string }>(`/api/personal/casos/${folio}/estado`, { estado });
+}
+
+export function agregarNotaCaso(folio: number, texto: string) {
+  return pedir<{ id: number }>(`/api/personal/casos/${folio}/notas`, { texto });
 }
 
 // La búsqueda viaja en la dirección (?buscar=texto) y Flask la hace con LIKE y parámetros.

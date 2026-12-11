@@ -8,7 +8,7 @@ Para borrar hay que indicar qué casos y escribir BORRAR cuando lo pida:
     python limpiar_casos.py --usuario admin
 
 Antes de borrar crea un respaldo con mysqldump en backend/respaldos/ y se detiene si falla.
-Borra cada caso junto con sus respuestas, evaluación, canalización y bitácora, todo o nada.
+Borra cada caso junto con sus respuestas, evaluación, canalización, bitácora y notas internas, todo o nada.
 No borra cuentas de usuario, y los folios borrados no se vuelven a usar.
 Necesita XAMPP encendido y MYSQLDUMP en backend/.env. Detén Flask antes de borrar.
 
@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 from conexion_bd import Conexion, leer_configuracion, respaldar
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-TABLAS_DEL_CASO = ["detecciones_respuestas", "evaluaciones", "canalizaciones", "bitacora_casos"]
+TABLAS_DEL_CASO = ["detecciones_respuestas", "evaluaciones", "canalizaciones", "bitacora_casos", "notas_casos"]
 
 
 def listar(db, condicion="", parametros=()):

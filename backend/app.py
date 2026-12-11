@@ -17,6 +17,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/avisos/<id>/visto marca un aviso propio como leído
     GET  /api/personal/casos    casos con su bitácora; ?estado=Recibido filtra por estatus (solo personal)
     POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
+    POST /api/personal/casos/<folio>/notas   agrega una nota interna al caso (solo personal)
     GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
     GET  /api/personal/usuarios cuentas con rol, fecha y casos; ?buscar=texto filtra (solo personal)
     POST /api/personal/usuarios/<id>/rol  cambia el rol comun <-> personal (solo personal)
@@ -259,6 +260,20 @@ def bitacoras_de(db, folios):
     for fila in db.execute("SELECT deteccion_id, estado, autor, fecha FROM bitacora_casos ORDER BY id"):
         if fila["deteccion_id"] in resultado:
             resultado[fila["deteccion_id"]].append(fila)
+    return resultado
+
+
+def notas_de(db, folios):
+    """Notas internas del personal: { folio: [notas, de la más nueva a la más antigua] }.
+    Solo la usan rutas con @personal_requerido; Dé seguimiento no las consulta."""
+    resultado = {folio: [] for folio in folios}
+    if not folios:
+        return resultado
+    marcadores = ", ".join(["%s"] * len(folios))
+    for fila in db.execute(f"SELECT id, deteccion_id, autor, texto, fecha FROM notas_casos "
+                           f"WHERE deteccion_id IN ({marcadores}) ORDER BY id DESC", list(folios)):
+        resultado[fila["deteccion_id"]].append({"id": fila["id"], "autor": fila["autor"], "texto": fila["texto"],
+                                                "fecha": fecha_local(fila["fecha"])})
     return resultado
 
 
@@ -780,13 +795,15 @@ def api_personal_casos():
             filas = db.execute(CONSULTA_CASOS + f" WHERE d.id IN ({marcadores}) ORDER BY d.id DESC",
                                folios).fetchall()
         bitacoras = bitacoras_de(db, [f["id"] for f in filas])
+        notas = notas_de(db, [f["id"] for f in filas])
     casos = []
     for fila in filas:
         renglones = bitacoras[fila["id"]]
         casos.append({**datos_de_caso(fila, renglones), "usuario": fila["usuario"], "colonia": fila["colonia"],
                       "bitacora": [{"estado": NOMBRE_ESTADO[r["estado"]], "autor": r["autor"],
                                     "fecha": fecha_local(r["fecha"])}
-                                   for r in renglones]})
+                                   for r in renglones],
+                      "notas": notas[fila["id"]]})
     return jsonify(ok=True, estados=ESTADOS, casos=casos, filtro=estatus,
                    reportes=[fila_para_tabla(r, fecha_local) for r in reportes],
                    total=len(reportes), conteo=conteo)
@@ -850,6 +867,29 @@ def api_personal_cambiar_estado(folio):
         registrar_estado(db, folio, estado, autor=g.usuario, visto=0)
         db.commit()
     return jsonify(ok=True, folio=folio, estado=estado, estado_nombre=NOMBRE_ESTADO[estado])
+
+
+LARGO_MAXIMO_NOTA = 1000
+
+
+@app.route("/api/personal/casos/<int:folio>/notas", methods=["POST"])
+@token_requerido
+@personal_requerido
+def api_personal_agregar_nota(folio):
+    """Guarda una nota interna con su autor y fecha. Solo el personal la ve; no se avisa a la persona
+    y no cambia el estado del caso. Espera: { texto: "..." }"""
+    nota = texto(leer_json(), "texto").strip()
+    if not nota:
+        return error_api("Escribe la nota antes de guardarla.", 400)
+    if len(nota) > LARGO_MAXIMO_NOTA:
+        return error_api(f"La nota puede tener como máximo {LARGO_MAXIMO_NOTA} caracteres.", 400)
+    with closing(conectar()) as db:
+        if not db.execute("SELECT 1 FROM detecciones WHERE id = %s", (folio,)).fetchone():
+            return error_api("No encontramos ese caso.", 404)
+        cur = db.execute("INSERT INTO notas_casos (deteccion_id, autor, texto) VALUES (%s, %s, %s)",
+                         (folio, g.usuario, nota))
+        db.commit()
+    return jsonify(ok=True, folio=folio, id=cur.lastrowid), 201
 
 
 # ---------------------------------------------------------------------------

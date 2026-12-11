@@ -79,6 +79,18 @@ CREATE TABLE IF NOT EXISTS bitacora_casos (
     FOREIGN KEY (deteccion_id) REFERENCES detecciones(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Notas internas del personal sobre un caso. Solo las ve el personal (la persona que hizo el
+-- reporte no las ve en Dé seguimiento). No se editan ni se borran, igual que la bitácora.
+-- CREATE TABLE IF NOT EXISTS: en una base que ya existe (XAMPP o TiDB) solo agrega esta tabla.
+CREATE TABLE IF NOT EXISTS notas_casos (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    deteccion_id INT NOT NULL,
+    autor        VARCHAR(40) COLLATE utf8mb4_bin NOT NULL, -- usuario del personal que la escribió
+    texto        VARCHAR(1000) NOT NULL,
+    fecha        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (deteccion_id) REFERENCES detecciones(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- Datos iniciales: colonias.
 -- Fuente: Catálogo Nacional de Códigos Postales de Correos de México (SEPOMEX), estado de México,
 -- municipio Chimalhuacán (clave 031): 128 asentamientos. Descargado el 07/11/2026 de
