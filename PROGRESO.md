@@ -161,6 +161,28 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   tomadas con Edge sin ventana) y comparaciones/ (antes y después lado a lado). Las cuentas
   ficticias usadas se borraron.
 
+## Recuperar contraseña con código del personal (11/12/2026, rama funciones-personal)
+
+- Las cuentas no tienen correo: alguien del personal genera un código en Gestión de usuarios y lo
+  entrega en persona. Se descartó el código al registrarse (Kevin decidió no hacerlo).
+- Tabla nueva codigos_recuperacion (CREATE TABLE IF NOT EXISTS en base_de_datos.sql; preparar_bd.py
+  la crea en TiDB sin tocar datos): hash del código, quién lo generó, cuándo, caducidad, uso,
+  anulación e intentos. Los renglones quedan como registro.
+- POST /api/personal/usuarios/<id>/codigo (solo personal, 403 a comun): código de 8 caracteres
+  (sin 0/O ni 1/I/L), dura 30 minutos, anula los anteriores, se muestra una sola vez. No se puede
+  generar para la cuenta propia (para eso está «Contraseña»).
+- POST /api/recuperar (pública): sirve una vez, se anula tras 5 intentos fallidos guardados en la
+  base, mensaje de error general (no dice si el usuario existe) y cierra las sesiones abiertas.
+- Pantallas: enlace «¿Olvidaste tu contraseña?» en Iniciar sesión, pantalla /recuperar con «Pide a
+  tu escuela (personal del sistema) un código de recuperación», y en Usuarios el botón «Generar
+  código de recuperación», la caja del código con el aviso de entregarlo solo en persona y el
+  estado del último código.
+- Pruebas: 29 de 29 en la API (permisos, hash, registro, caducidad, un solo uso, código anulado,
+  5 intentos, mensaje general, sesiones cerradas) y el recorrido completo en el navegador. Las
+  cuentas ficticias y sus códigos se borraron.
+- Para borrar una cuenta a mano (phpMyAdmin o TiDB) ahora hay que borrar antes sus renglones de
+  codigos_recuperacion: DELETE FROM codigos_recuperacion WHERE usuario_id = <id>.
+
 ## Pendiente
 
 1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
