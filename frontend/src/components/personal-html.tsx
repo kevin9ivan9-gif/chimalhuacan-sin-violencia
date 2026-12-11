@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import type { CasoPersonal, DatosPersonal, ReportePersonal, Resultado } from '@/lib/api';
+import type { CasoPersonal, DatosBitacora, DatosPersonal, ReportePersonal, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
 import { Portapapeles } from './ilustraciones';
@@ -14,12 +14,96 @@ type Props = PropsMarco & {
   cambiarEstado: (folio: number, estado: string) => Promise<Resultado>;
   agregarNota: (folio: number, texto: string) => Promise<Resultado>;
   descargarCsv: (estado?: string) => Promise<Resultado & { csv?: string; nombre?: string }>;
+  cargarBitacora: (limite?: number) => Promise<Resultado & Partial<DatosBitacora>>;
   dom?: import('expo/dom').DOMProps;
 };
 
 const LARGO_MAXIMO_NOTA = 1000;
+const BITACORA_CORTA = 50;
+const BITACORA_LARGA = 200;
 
-export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, descargarCsv, ...marco }: Props) {
+// Bitácora general: últimos cambios de estatus de todos los casos (quién, cuándo, de qué a qué).
+// recarga cambia cada vez que el panel guarda un estado, para que el cambio aparezca aquí.
+function BitacoraGeneral({ cargarBitacora, recarga, verCaso }: {
+  cargarBitacora: Props['cargarBitacora'];
+  recarga: number;
+  verCaso: (folio: number) => void;
+}) {
+  const [datos, setDatos] = useState<DatosBitacora | null>(null);
+  const [error, setError] = useState('');
+  const [limite, setLimite] = useState(BITACORA_CORTA);
+  const [ocultarSistema, setOcultarSistema] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setError('');
+    const resultado = await cargarBitacora(limite);
+    if (resultado.ok) setDatos(resultado as DatosBitacora);
+    else setError(resultado.error ?? 'No se pudo cargar la bitácora.');
+  }, [cargarBitacora, limite]);
+
+  useEffect(() => {
+    cargar();
+  }, [cargar, recarga]);
+
+  const cambios = (datos?.cambios ?? []).filter((c) => !ocultarSistema || !c.es_sistema);
+
+  return (
+    <section className="reportes" aria-labelledby="t-bitacora">
+      <div className="reportes-cabeza">
+        <h2 id="t-bitacora">Bitácora general</h2>
+        {datos && (
+          <p className="contador">
+            Últimos {Math.min(datos.limite, datos.total)} de {datos.total} {datos.total === 1 ? 'cambio' : 'cambios'}
+          </p>
+        )}
+      </div>
+      <p className="nota bitacora-nota">Cada cambio de estatus de todos los casos, del más nuevo al más antiguo. «sistema» son los cambios automáticos (caso recibido o canalizado por la persona).</p>
+      <label className="casilla">
+        <input type="checkbox" checked={ocultarSistema} onChange={(e) => setOcultarSistema(e.target.checked)} />
+        Ver solo los cambios hechos por el personal
+      </label>
+      {error !== '' && <p className="alert" role="alert">{error}</p>}
+      {!datos && error === '' && <p className="cargando" role="status">Cargando bitácora...</p>}
+      {datos && (
+        <div className="tabla-desplazable bitacora-tabla">
+          <table className="tabla-reportes">
+            <caption className="visualmente-oculto">Últimos cambios de estatus de todos los casos</caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Folio</th>
+                <th scope="col">De</th>
+                <th scope="col">A</th>
+                <th scope="col">Quién</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cambios.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.fecha}</td>
+                  <td><button type="button" className="enlace" onClick={() => verCaso(c.folio)}>{c.folio}</button></td>
+                  <td>{c.de ?? <span className="sin-dato">Nuevo caso</span>}</td>
+                  <td><span className="estatus">{c.a}</span></td>
+                  <td className={c.es_sistema ? 'sin-dato' : undefined}>{c.autor}</td>
+                </tr>
+              ))}
+              {cambios.length === 0 && (
+                <tr><td colSpan={5} className="vacio">No hay cambios que mostrar.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {datos && datos.total > datos.limite && limite < BITACORA_LARGA && (
+        <div className="fin">
+          <button type="button" className="btn sec" onClick={() => setLimite(BITACORA_LARGA)}>Ver los últimos {BITACORA_LARGA}</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, descargarCsv, cargarBitacora, ...marco }: Props) {
   const [casos, setCasos] = useState<CasoPersonal[] | null>(null);
   const [estados, setEstados] = useState<Estado[]>([]);
   const [reportes, setReportes] = useState<ReportePersonal[]>([]);
@@ -32,6 +116,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, 
   const [guardando, setGuardando] = useState<number | null>(null);
   const [borradores, setBorradores] = useState<Record<number, string>>({});
   const [guardandoNota, setGuardandoNota] = useState<number | null>(null);
+  const [recargaBitacora, setRecargaBitacora] = useState(0);
   const [descargando, setDescargando] = useState(false);
   const [mensajeCsv, setMensajeCsv] = useState<{ texto: string; esError: boolean } | null>(null);
   const [mensajesNota, setMensajesNota] = useState<Record<number, { texto: string; esError: boolean }>>({});
@@ -67,6 +152,7 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, 
     setGuardando(null);
     if (resultado.ok) {
       setMensajes((actuales) => ({ ...actuales, [caso.folio]: { texto: 'Estado guardado en la bitácora.', esError: false } }));
+      setRecargaBitacora((n) => n + 1);
       await cargar();
     } else {
       setMensajes((actuales) => ({
@@ -193,6 +279,8 @@ export default function PersonalHTML({ cargarCasos, cambiarEstado, agregarNota, 
             </div>
           </section>
 
+          <BitacoraGeneral cargarBitacora={cargarBitacora} recarga={recargaBitacora} verCaso={verCaso} />
+
           {visibles.map((caso) => {
             const mensaje = mensajes[caso.folio];
             const elegido = elegidos[caso.folio] ?? caso.estado;
@@ -309,7 +397,11 @@ const CSS = `
 .filtro,.cambio{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .filtro select,.cambio select{width:auto;min-width:200px}
 .filtro .descargar{min-height:50px;margin-left:auto}
-.csv-nota{margin:0}
+.csv-nota,.bitacora-nota{margin:0}
+.casilla{display:flex;align-items:center;gap:10px;font-weight:500;cursor:pointer;width:fit-content}
+.bitacora-tabla{max-height:420px;overflow-y:auto}
+.bitacora-tabla thead th{position:sticky;top:0;z-index:1}
+.sin-dato{color:var(--tinta-suave)}
 .reportes > .alert{margin:0}
 .filtro{padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-1)}
 .caso-titulo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}

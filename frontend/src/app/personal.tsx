@@ -1,5 +1,5 @@
 import PersonalHTML from '@/components/personal-html';
-import { agregarNotaCaso, cambiarEstadoCaso, descargarCasosCsv, obtenerCasosPersonal } from '@/lib/api';
+import { agregarNotaCaso, cambiarEstadoCaso, descargarCasosCsv, obtenerBitacoraGeneral, obtenerCasosPersonal } from '@/lib/api';
 import { useMarco } from '@/lib/use-marco';
 
 export default function Personal() {
@@ -13,6 +13,7 @@ export default function Personal() {
       cambiarEstado={cambiarEstadoCaso}
       agregarNota={agregarNotaCaso}
       descargarCsv={descargarCasosCsv}
+      cargarBitacora={obtenerBitacoraGeneral}
     />
   );
 }

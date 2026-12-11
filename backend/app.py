@@ -19,6 +19,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/personal/casos/<folio>/estado  cambia el estado de un caso (solo personal)
     POST /api/personal/casos/<folio>/notas   agrega una nota interna al caso (solo personal)
     GET  /api/personal/casos.csv  la tabla de reportes en CSV; ?estado= filtra igual (solo personal)
+    GET  /api/personal/bitacora últimos cambios de estatus de todos los casos (solo personal)
     GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
     GET  /api/personal/usuarios cuentas con rol, fecha y casos; ?buscar=texto filtra (solo personal)
     POST /api/personal/usuarios/<id>/rol  cambia el rol comun <-> personal (solo personal)
@@ -849,6 +850,39 @@ def api_personal_casos_csv():
     return Response("\ufeff" + salida.getvalue(), mimetype="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{nombre}"',
                              "Cache-Control": "no-store"})
+
+
+LIMITE_BITACORA, LIMITE_BITACORA_MAXIMO = 50, 200
+
+
+@app.route("/api/personal/bitacora")
+@token_requerido
+@personal_requerido
+def api_personal_bitacora():
+    """Bitácora general: los últimos cambios de estatus de todos los casos, del más nuevo al más antiguo.
+    Cada renglón dice quién (autor: usuario del personal, o "sistema" si fue automático), cuándo y de qué
+    estatus a qué estatus. "de" es el renglón anterior de ese mismo folio (vacío en el primero).
+    ?limite=N cambia cuántos renglones se ven (de 1 a 200; 50 si no se indica). Solo lee: no cambia nada."""
+    try:
+        limite = int(request.args.get("limite", LIMITE_BITACORA))
+    except ValueError:
+        return error_api("El límite debe ser un número.", 400)
+    limite = max(1, min(limite, LIMITE_BITACORA_MAXIMO))
+    with closing(conectar()) as db:
+        filas = db.execute("""
+            SELECT b.id, b.deteccion_id AS folio, b.estado, b.autor, b.fecha,
+                   (SELECT b2.estado FROM bitacora_casos b2
+                    WHERE b2.deteccion_id = b.deteccion_id AND b2.id < b.id
+                    ORDER BY b2.id DESC LIMIT 1) AS anterior
+            FROM bitacora_casos b
+            ORDER BY b.id DESC LIMIT %s
+        """, (limite,)).fetchall()
+        total = db.execute("SELECT COUNT(*) AS n FROM bitacora_casos").fetchone()["n"]
+    return jsonify(ok=True, limite=limite, total=total, cambios=[
+        {"id": f["id"], "folio": f["folio"], "autor": f["autor"], "es_sistema": f["autor"] == AUTOR_SISTEMA,
+         "fecha": fecha_local(f["fecha"]),
+         "de": NOMBRE_ESTADO.get(f["anterior"]) if f["anterior"] else None,
+         "a": NOMBRE_ESTADO.get(f["estado"], f["estado"])} for f in filas])
 
 
 @app.route("/api/indicadores")

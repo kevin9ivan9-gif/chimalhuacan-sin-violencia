@@ -189,6 +189,11 @@ export type DatosUsuarios = {
   usuarios: CuentaUsuario[];
 };
 
+// Un renglón de la bitácora general: de es null en el primer renglón de un folio (cuando se recibió).
+export type CambioBitacora = { id: number; folio: number; autor: string; es_sistema: boolean; fecha: string; de: string | null; a: string };
+
+export type DatosBitacora = { limite: number; total: number; cambios: CambioBitacora[] };
+
 export type Aviso ={ id: number; folio: number; estado: string; fecha: string };
 
 const FOLIO_VALIDO = /^\d+$/;
@@ -302,6 +307,10 @@ export async function descargarCasosCsv(estado = ''): Promise<Resultado & { csv?
   } finally {
     clearTimeout(temporizador);
   }
+}
+
+export function obtenerBitacoraGeneral(limite = 50) {
+  return pedir<DatosBitacora>(`/api/personal/bitacora?limite=${limite}`);
 }
 
 export function cambiarEstadoCaso(folio: number, estado: string) {
