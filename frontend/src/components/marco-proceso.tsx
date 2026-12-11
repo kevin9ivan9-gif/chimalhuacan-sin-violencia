@@ -47,9 +47,12 @@ export default function MarcoProceso({ usuario, rol, paso, pantalla, dibujo, lla
     return () => clearInterval(temporizador);
   }, [cargarAvisos]);
 
-  // En celular la barra de pasos se desplaza de lado: muestra el paso actual.
+  // En celular la barra de pasos se desplaza de lado: muestra el paso actual. Se mueve solo la barra
+  // (scrollIntoView también movería de lado la página entera cuando algo decorativo sobresale).
   useEffect(() => {
-    pasoActual.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const li = pasoActual.current;
+    const barra = li?.parentElement;
+    if (li && barra) barra.scrollLeft = li.offsetLeft - barra.offsetLeft - (barra.clientWidth - li.clientWidth) / 2;
   }, [paso]);
 
   const cerrarAviso = async (id: number) => {
@@ -197,6 +200,7 @@ const CSS = `
 .principal{flex:1 0 auto;position:relative;padding-top:40px;padding-bottom:24px}
 /* Brillo suave detrás del título y la ilustración, con los mismos colores del tema */
 .resplandor{position:absolute;inset:0;pointer-events:none;z-index:0}
+@media (max-width:759px){.resplandor{overflow:hidden}}
 .resplandor::before,.resplandor::after{content:"";position:absolute;border-radius:50%}
 .resplandor::before{right:-40px;top:0;width:560px;height:380px;background:radial-gradient(closest-side,var(--brillo-principal),transparent)}
 .resplandor::after{left:-120px;top:-10px;width:460px;height:300px;background:radial-gradient(closest-side,var(--brillo-acento),transparent)}
