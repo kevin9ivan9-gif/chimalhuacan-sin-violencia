@@ -243,8 +243,8 @@ export async function iniciarSesion(usuario: string, password: string): Promise<
   return entrar(await pedir<{ token: string; rol: string }>('/api/iniciar-sesion', { usuario, password }));
 }
 
-export async function registrarse(usuario: string, password: string, confirmar: string): Promise<Resultado> {
-  return entrar(await pedir<{ token: string }>('/api/registro', { usuario, password, confirmar }));
+export async function registrarse(usuario: string, password: string, confirmar: string, palabra: string): Promise<Resultado> {
+  return entrar(await pedir<{ token: string }>('/api/registro', { usuario, password, confirmar, palabra }));
 }
 
 export async function cambiarPassword(actual: string, nueva: string, confirmar: string): Promise<Resultado> {
@@ -261,6 +261,16 @@ export async function obtenerUsuario(): Promise<{ usuario?: string; rol?: string
   if (respuesta.error === SIN_CONEXION) return { error: SIN_CONEXION };
   await borrarToken();
   return { sesionInvalida: true };
+}
+
+// Solo dice si la cuenta tiene palabra secreta de recuperación; la palabra nunca sale de Flask.
+export function obtenerEstadoPalabra() {
+  return pedir<{ tiene_palabra: boolean }>('/api/yo');
+}
+
+// Crea o cambia la palabra secreta. Pide la contraseña actual y no cierra la sesión.
+export function cambiarPalabra(actual: string, palabra: string, confirmarPalabra: string) {
+  return pedir<{ mensaje: string }>('/api/cambiar-palabra', { actual, palabra, confirmar_palabra: confirmarPalabra });
 }
 
 export function cerrarSesion(): Promise<void> {
@@ -340,9 +350,10 @@ export function generarCodigoRecuperacion(id: number) {
   return pedir<CodigoRecuperacion>(`/api/personal/usuarios/${id}/codigo`, {});
 }
 
-// Pública: cambia la contraseña con el código que entregó el personal. No inicia sesión.
-export function recuperarPassword(usuario: string, codigo: string, password: string, confirmar: string) {
-  return pedir<{ mensaje: string }>('/api/recuperar', { usuario, codigo, password, confirmar });
+// Pública: cambia la contraseña con la palabra secreta o, como respaldo, con el código que entregó
+// el personal (se manda solo uno de los dos). No inicia sesión.
+export function recuperarPassword(usuario: string, secreto: { palabra?: string; codigo?: string }, password: string, confirmar: string) {
+  return pedir<{ mensaje: string }>('/api/recuperar', { usuario, ...secreto, password, confirmar });
 }
 
 export function obtenerIndicadores() {

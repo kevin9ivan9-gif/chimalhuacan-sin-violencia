@@ -3,24 +3,29 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'expo-router';
 
+import { alcance } from './alcance';
 import MarcoAcceso from './marco-acceso';
 
 type Props = {
   llamar: (numero: string) => Promise<void>;
-  registrarse: (usuario: string, password: string, confirmar: string) => Promise<{ ok: boolean; error?: string }>;
+  registrarse: (usuario: string, password: string, confirmar: string, palabra: string) => Promise<{ ok: boolean; error?: string }>;
   dom?: import('expo/dom').DOMProps;
 };
 
 // La misma regla que USUARIO_RE en tu app.py
 const USUARIO_RE = /^[A-Za-z0-9_.-]{3,40}$/;
 
-type Campo = '' | 'usuario' | 'password' | 'confirmar' | 'todos';
+type Campo = '' | 'usuario' | 'password' | 'confirmar' | 'palabra' | 'todos';
+
+// Mismas reglas que Flask: la palabra secreta no distingue mayúsculas ni espacios de más.
+const normalizar = (valor: string) => valor.trim().split(/\s+/).join(' ').toLowerCase();
 
 export default function RegistroHTML({ llamar, registrarse }: Props) {
   const router = useRouter();
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
   const [confirmar, setConfirmar] = useState('');
+  const [palabra, setPalabra] = useState('');
   const [verPassword, setVerPassword] = useState(false);
   const [mensaje, setMensaje] = useState('');
   const [campoConError, setCampoConError] = useState<Campo>('');
@@ -40,10 +45,16 @@ export default function RegistroHTML({ llamar, registrarse }: Props) {
       mostrarError('La contraseña debe tener al menos 8 caracteres.', 'password');
     } else if (password !== confirmar) {
       mostrarError('Las contraseñas no coinciden.', 'confirmar');
+    } else if (normalizar(palabra).length < 6) {
+      mostrarError('La palabra secreta debe tener al menos 6 caracteres.', 'palabra');
+    } else if (normalizar(palabra) === usuario.trim().toLowerCase()) {
+      mostrarError('La palabra secreta no puede ser igual a tu nombre de usuario.', 'palabra');
+    } else if (normalizar(palabra) === normalizar(password)) {
+      mostrarError('La palabra secreta no puede ser igual a tu contraseña.', 'palabra');
     } else {
       mostrarError('', '');
       setEnviando(true);
-      const resultado = await registrarse(usuario, password, confirmar);
+      const resultado = await registrarse(usuario, password, confirmar, palabra);
       setEnviando(false);
       if (resultado.ok) {
         router.replace('/detecte');
@@ -123,10 +134,33 @@ export default function RegistroHTML({ llamar, registrarse }: Props) {
           />
         </div>
 
+        <div className="campo campo-palabra">
+          <label htmlFor="palabra">
+            Palabra secreta de recuperación
+            <span className="ayuda">
+              Te sirve para recuperar tu cuenta si olvidas la contraseña. Elige algo que solo tú sepas;
+              no uses tu fecha de nacimiento ni tu nombre. Mínimo 6 caracteres, distinta de tu usuario y
+              de tu contraseña. No importan las mayúsculas.
+            </span>
+          </label>
+          <input
+            type={verPassword ? 'text' : 'password'}
+            id="palabra"
+            value={palabra}
+            onChange={(e) => setPalabra(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={100}
+            {...invalido('palabra')}
+          />
+        </div>
+
         <button className="btn" type="submit" disabled={enviando} aria-busy={enviando}>
           {enviando ? 'Creando cuenta...' : 'Crear cuenta'}
         </button>
 
+        <style>{alcance('.acceso', '.campo-palabra{padding-top:16px;border-top:1px solid var(--linea)}')}</style>
         <p className="pie">
           ¿Ya tienes cuenta?{' '}
           <button type="button" className="enlace-azul" onClick={() => router.replace('/iniciar-sesion')}>

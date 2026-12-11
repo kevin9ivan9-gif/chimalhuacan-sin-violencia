@@ -110,7 +110,7 @@ export default function UsuariosHTML({ cargarUsuarios, cambiarRol, generarCodigo
       <p className="lead">Cuentas registradas, su rol y cuántos casos han hecho. Aquí puedes dar o quitar el rol de personal.</p>
       <p className="aviso-escolar" role="note">
         <strong>Con cuidado.</strong> El personal puede ver todos los casos. Nadie puede quitarse su propio rol, y siempre debe quedar al menos un usuario de personal.
-        Los códigos de recuperación se entregan <strong>solo en persona</strong>, después de confirmar que la cuenta es de quien lo pide.
+        El código de recuperación es solo un respaldo para quien no tiene palabra secreta o la olvidó; se entrega <strong>solo en persona</strong>, después de confirmar que la cuenta es de quien lo pide.
       </p>
 
       {error !== '' && (

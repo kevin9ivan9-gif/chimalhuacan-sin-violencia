@@ -1,5 +1,5 @@
 import CuentaHTML from '@/components/cuenta-html';
-import { cambiarPassword } from '@/lib/api';
+import { cambiarPalabra, cambiarPassword, obtenerEstadoPalabra } from '@/lib/api';
 import { useMarco } from '@/lib/use-marco';
 
 export default function Cuenta() {
@@ -10,6 +10,8 @@ export default function Cuenta() {
       dom={{ style: { flex: 1 } }}
       {...marco}
       cambiarPassword={cambiarPassword}
+      cargarEstadoPalabra={obtenerEstadoPalabra}
+      cambiarPalabra={cambiarPalabra}
     />
   );
 }

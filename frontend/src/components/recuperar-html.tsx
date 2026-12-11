@@ -8,17 +8,20 @@ import MarcoAcceso from './marco-acceso';
 
 type Props = {
   llamar: (numero: string) => Promise<void>;
-  recuperar: (usuario: string, codigo: string, password: string, confirmar: string) => Promise<{ ok: boolean; error?: string; mensaje?: string }>;
+  recuperar: (usuario: string, secreto: { palabra?: string; codigo?: string }, password: string, confirmar: string) => Promise<{ ok: boolean; error?: string; mensaje?: string }>;
   dom?: import('expo/dom').DOMProps;
 };
 
 type Campo = '' | 'password' | 'confirmar' | 'todos';
 
-// Recuperar contraseña sin correo: con el código que genera el personal en Gestión de usuarios.
-// Flask revisa el código; si algo no coincide responde con un mensaje general.
+// Recuperar contraseña sin correo. Camino normal: la palabra secreta que la persona eligió.
+// Respaldo: el código que genera el personal en Gestión de usuarios (para quien no tiene palabra
+// secreta o la olvidó). Flask revisa todo y, si algo no coincide, responde con un mensaje general.
 export default function RecuperarHTML({ llamar, recuperar }: Props) {
   const router = useRouter();
   const [usuario, setUsuario] = useState('');
+  const [modo, setModo] = useState<'palabra' | 'codigo'>('palabra');
+  const [palabra, setPalabra] = useState('');
   const [codigo, setCodigo] = useState('');
   const [password, setPassword] = useState('');
   const [confirmar, setConfirmar] = useState('');
@@ -35,8 +38,9 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
 
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (usuario.trim() === '' || codigo.trim() === '') {
-      mostrarError('Escribe tu nombre de usuario y el código que te dio el personal.', 'todos');
+    const secreto = modo === 'palabra' ? palabra : codigo;
+    if (usuario.trim() === '' || secreto.trim() === '') {
+      mostrarError(modo === 'palabra' ? 'Escribe tu nombre de usuario y tu palabra secreta.' : 'Escribe tu nombre de usuario y el código que te dio el personal.', 'todos');
     } else if (password.length < 8) {
       mostrarError('La contraseña nueva debe tener al menos 8 caracteres.', 'password');
     } else if (password !== confirmar) {
@@ -44,12 +48,13 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
     } else {
       mostrarError('', '');
       setEnviando(true);
-      const resultado = await recuperar(usuario.trim(), codigo, password, confirmar);
+      const resultado = await recuperar(usuario.trim(), modo === 'palabra' ? { palabra } : { codigo }, password, confirmar);
       setEnviando(false);
       if (resultado.ok) {
         setPassword('');
         setConfirmar('');
         setCodigo('');
+        setPalabra('');
         setListo(resultado.mensaje ?? 'Listo: tu contraseña cambió. Ya puedes iniciar sesión con la nueva.');
       } else {
         mostrarError(resultado.error ?? 'No se pudo cambiar la contraseña.', 'todos');
@@ -65,7 +70,7 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
   return (
     <MarcoAcceso
       titulo="Recupera tu cuenta."
-      texto="Como las cuentas no usan correo, la contraseña se recupera con un código que te da el personal del sistema en persona."
+      texto="Como las cuentas no usan correo, recupera tu contraseña con tu palabra secreta. Si no tienes una o la olvidaste, el personal del sistema te puede dar un código."
       llamar={llamar}
     >
       <style>{alcance('.acceso', CSS)}</style>
@@ -82,10 +87,17 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
             ← Volver
           </button>
           <h2>¿Olvidaste tu contraseña?</h2>
-          <div className="pasos-codigo">
-            <p><strong>Pide a tu escuela (personal del sistema) un código de recuperación.</strong></p>
-            <p>Te lo entregan en persona. Dura 30 minutos y sirve una sola vez.</p>
-          </div>
+          {modo === 'palabra' ? (
+            <div className="pasos-codigo">
+              <p><strong>Escribe tu palabra secreta de recuperación.</strong></p>
+              <p>Es la que elegiste al crear tu cuenta o en Cambiar contraseña. No importan las mayúsculas.</p>
+            </div>
+          ) : (
+            <div className="pasos-codigo">
+              <p><strong>Pide a tu escuela (personal del sistema) un código de recuperación.</strong></p>
+              <p>Te lo entregan en persona. Dura 30 minutos y sirve una sola vez.</p>
+            </div>
+          )}
 
           {mensaje !== '' && <p className="alert" role="alert" id="error-recuperar">{mensaje}</p>}
 
@@ -103,6 +115,22 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
             />
           </div>
 
+          {modo === 'palabra' ? (
+          <div className="campo">
+            <label htmlFor="palabra">Palabra secreta</label>
+            <input
+              type={verPassword ? 'text' : 'password'}
+              id="palabra"
+              value={palabra}
+              onChange={(e) => setPalabra(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={100}
+              {...invalido('todos')}
+            />
+          </div>
+          ) : (
           <div className="campo">
             <label htmlFor="codigo">
               Código de recuperación
@@ -121,6 +149,7 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
               {...invalido('todos')}
             />
           </div>
+          )}
 
           <div className="campo">
             <label htmlFor="password">
@@ -157,6 +186,21 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
           <button className="btn" type="submit" disabled={enviando} aria-busy={enviando}>
             {enviando ? 'Cambiando...' : 'Cambiar contraseña'}
           </button>
+
+          <div className="otro-camino">
+            {modo === 'palabra' ? (
+              <>
+                <p>¿No tienes palabra secreta o la olvidaste? Pide a tu escuela (personal del sistema) un código de recuperación.</p>
+                <button type="button" className="enlace-azul" onClick={() => { setModo('codigo'); mostrarError('', ''); }}>
+                  Tengo un código del personal
+                </button>
+              </>
+            ) : (
+              <button type="button" className="enlace-azul" onClick={() => { setModo('palabra'); mostrarError('', ''); }}>
+                Usar mi palabra secreta
+              </button>
+            )}
+          </div>
         </form>
       )}
     </MarcoAcceso>
@@ -168,6 +212,8 @@ const CSS = `
 .pasos-codigo p{margin:0;font-size:.95rem}
 .pasos-codigo p + p{color:var(--tinta-suave)}
 .entrada-codigo{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+.otro-camino{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--linea);font-size:.95rem;color:var(--tinta-suave)}
+.otro-camino p{margin:0 0 6px}
 .recuperado{display:grid;gap:12px}
 .recuperado .sub{margin:0}
 `;
