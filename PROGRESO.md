@@ -183,6 +183,28 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
 - Para borrar una cuenta a mano (phpMyAdmin o TiDB) ahora hay que borrar antes sus renglones de
   codigos_recuperacion: DELETE FROM codigos_recuperacion WHERE usuario_id = <id>.
 
+## Palabra secreta de recuperación (11/12/2026, rama funciones-personal)
+
+- Cambio de idea: la persona se recupera sola con una palabra secreta. El código del personal
+  (sección anterior) se queda solo como respaldo para cuentas sin palabra secreta o que la olvidaron
+  (lo decidió Kevin), y hay un solo mensaje de error general.
+- Columnas nuevas en usuarios (ALTER TABLE ... ADD COLUMN IF NOT EXISTS, XAMPP y TiDB sin borrar
+  datos): palabra_hash, recuperar_fallidos, recuperar_bloqueo. Las cuentas anteriores quedan sin
+  palabra (NULL).
+- Registro: la palabra secreta es obligatoria, mínimo 6 caracteres, distinta del usuario y de la
+  contraseña, guardada con hash scrypt. No distingue mayúsculas ni espacios de más. Texto: «Elige
+  algo que solo tú sepas; no uses tu fecha de nacimiento ni tu nombre».
+- Cambiar contraseña: segundo formulario para crear o cambiar la palabra (pide la contraseña actual);
+  avisa si la cuenta aún no tiene. POST /api/cambiar-palabra; /api/yo dice tiene_palabra.
+- /recuperar: usuario + palabra secreta + contraseña nueva dos veces; cierra las sesiones abiertas.
+  5 intentos fallidos guardados en la base bloquean la recuperación de esa cuenta 15 minutos (no
+  bloquean el inicio de sesión normal). Mismo mensaje para palabra mala, usuario inexistente, cuenta
+  sin palabra o bloqueada; dice que pidan ayuda al personal. «Tengo un código del personal» cambia al
+  código de respaldo.
+- Pruebas: 36 de 36 (palabra secreta) y 29 de 29 (código de respaldo) en la API, y el recorrido en
+  el navegador (registro, Cambiar contraseña, recuperar, cuenta anterior sin palabra, modo código).
+  Las cuentas ficticias se borraron.
+
 ## Pendiente
 
 1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
