@@ -196,21 +196,21 @@ async function pedir<T extends object = object>(ruta: string, cuerpo?: object): 
   }
 }
 
-// Guarda el token si la respuesta trae uno y deja solo { ok, error } para la pantalla.
-async function entrar(respuesta: Resultado & { token?: string }): Promise<Resultado> {
+// Guarda el token si la respuesta trae uno y deja solo { ok, error, rol } para la pantalla.
+async function entrar(respuesta: Resultado & { token?: string; rol?: string }): Promise<Resultado & { rol?: string }> {
   if (!respuesta.ok || !respuesta.token) {
     return { ok: false, error: respuesta.error ?? SIN_CONEXION };
   }
   try {
     await guardarToken(respuesta.token);
-    return { ok: true };
+    return { ok: true, rol: respuesta.rol };
   } catch {
     return { ok: false, error: 'No se pudo guardar tu sesión en este dispositivo.' };
   }
 }
 
-export async function iniciarSesion(usuario: string, password: string): Promise<Resultado> {
-  return entrar(await pedir<{ token: string }>('/api/iniciar-sesion', { usuario, password }));
+export async function iniciarSesion(usuario: string, password: string): Promise<Resultado & { rol?: string }> {
+  return entrar(await pedir<{ token: string; rol: string }>('/api/iniciar-sesion', { usuario, password }));
 }
 
 export async function registrarse(usuario: string, password: string, confirmar: string): Promise<Resultado> {

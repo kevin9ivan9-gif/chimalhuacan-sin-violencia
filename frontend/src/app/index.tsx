@@ -1,10 +1,10 @@
 import { Linking } from 'react-native';
 
 import PortadaHTML from '@/components/portada-html';
-import { useIrADetecteConSesion } from '@/lib/use-ir-a-detecte-con-sesion';
+import { useIrAlInicioConSesion } from '@/lib/use-ir-al-inicio-con-sesion';
 
 export default function Portada() {
-  useIrADetecteConSesion();
+  useIrAlInicioConSesion();
 
   return (
     <PortadaHTML

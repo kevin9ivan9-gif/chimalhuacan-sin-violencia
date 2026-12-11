@@ -7,7 +7,7 @@ import MarcoAcceso from './marco-acceso';
 
 type Props = {
   llamar: (numero: string) => Promise<void>;
-  iniciarSesion: (usuario: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  iniciarSesion: (usuario: string, password: string) => Promise<{ ok: boolean; error?: string; inicio?: string }>;
   dom?: import('expo/dom').DOMProps;
 };
 
@@ -26,7 +26,7 @@ export default function IniciarSesionHTML({ llamar, iniciarSesion }: Props) {
     const resultado = await iniciarSesion(usuario, password);
     setEnviando(false);
     if (resultado.ok) {
-      router.replace('/detecte');
+      router.replace(resultado.inicio === '/personal' ? '/personal' : '/detecte');
     } else {
       setMensaje(resultado.error ?? 'No se pudo iniciar sesión.');
     }

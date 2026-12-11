@@ -2,10 +2,10 @@ import { Linking } from 'react-native';
 
 import RegistroHTML from '@/components/registro-html';
 import { registrarse } from '@/lib/api';
-import { useIrADetecteConSesion } from '@/lib/use-ir-a-detecte-con-sesion';
+import { useIrAlInicioConSesion } from '@/lib/use-ir-al-inicio-con-sesion';
 
 export default function Registro() {
-  useIrADetecteConSesion();
+  useIrAlInicioConSesion();
 
   return (
     <RegistroHTML

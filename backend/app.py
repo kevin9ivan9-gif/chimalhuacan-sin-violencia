@@ -543,7 +543,10 @@ def api_iniciar_sesion():
     with closing(conectar()) as db:
         fila = db.execute("SELECT * FROM usuarios WHERE usuario = %s", (usuario,)).fetchone()
     if fila and check_password_hash(fila["password_hash"], password):
-        return jsonify(ok=True, token=crear_token(fila["usuario"], fila["password_hash"]), usuario=fila["usuario"])
+        # El rol solo sirve para que la página elija a dónde entrar (el personal va al Panel);
+        # los permisos se revisan en cada petición con el rol guardado en la base.
+        return jsonify(ok=True, token=crear_token(fila["usuario"], fila["password_hash"]),
+                       usuario=fila["usuario"], rol=fila["rol"])
     return error_api("Usuario o contraseña incorrectos.", 401)
 
 
