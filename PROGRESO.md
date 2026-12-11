@@ -106,6 +106,38 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
 - Plan free: se duerme a los 15 min sin visitas y tarda en despertar (en la prueba, 23 s; Render
   dice hasta un minuto). Abrir la API antes de presentar.
 
+## Funciones solo para personal (10/12/2026, rama funciones-personal, sin mezclar con main)
+
+- Respaldo previo: backend/respaldos/chimalhuacan-respaldo-20261210-223349.sql
+- Protección en el backend: todas las rutas nuevas usan @token_requerido + @personal_requerido
+  (los decoradores de main), así que una cuenta común recibe 403 aunque escriba la dirección. Los
+  botones del menú solo se esconden para que no se vean.
+- 1. Al iniciar sesión, el personal entra directo al Panel de personal (los demás a Detecte).
+  /api/iniciar-sesion también devuelve el rol. Con sesión abierta, la portada y el registro mandan
+  al personal al Panel.
+- 2. Gestión de usuarios: pantalla nueva /usuarios (menú «Usuarios»). Lista de cuentas (usuario, rol,
+  fecha de creación y casos), búsqueda por nombre y cambio de rol comun <-> personal con
+  confirmación. Nadie puede quitarse su propio rol ni quitárselo al último personal (con
+  SELECT ... FOR UPDATE). Rutas: GET /api/personal/usuarios?buscar= y
+  POST /api/personal/usuarios/<id>/rol.
+- 3. Notas internas en cada caso del Panel, con autor y fecha. Tabla nueva notas_casos en
+  base_de_datos.sql (CREATE TABLE IF NOT EXISTS: preparar_bd.py la crea en TiDB sin tocar datos).
+  No se editan ni se borran. Dé seguimiento no las consulta. POST /api/personal/casos/<folio>/notas.
+  limpiar_casos.py también borra las notas de los casos que elimina.
+- 4. Botón «Descargar CSV» en el Panel: GET /api/personal/casos.csv?estado=, con las mismas columnas
+  que la tabla (folio, fecha, colonia, nivel y estatus) y el mismo filtro. Sin usuarios ni notas.
+- 5. Bitácora general en el Panel: GET /api/personal/bitacora?limite= (50 por omisión, máx. 200).
+  Muestra folio, quién, cuándo y de qué estatus a cuál; se puede ver solo lo hecho por el personal.
+- Pruebas (Flask + XAMPP, usuarios ficticios prueba_fp_*): 61 de 61 pasan. Con comun las 6 rutas
+  nuevas (más Panel e Indicadores) dan 403 y sin sesión 401; con personal todo funciona; la regla
+  del último personal se probó con el cliente de pruebas de Flask simulando que solo queda uno.
+  En el navegador: el menú de comun no muestra Panel, Indicadores ni Usuarios; comun en /usuarios
+  ve el aviso 403; personal entra al Panel desde el formulario. Los usuarios, casos y notas de
+  prueba se borraron.
+- Al subir a main: Render crea la tabla notas_casos al arrancar. Si se borran casos en TiDB a mano
+  (por ejemplo los de prueba_capturas), hay que borrar también sus renglones de notas_casos antes
+  de borrar el caso.
+
 ## Pendiente
 
 1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
