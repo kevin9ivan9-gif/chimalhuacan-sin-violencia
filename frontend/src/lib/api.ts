@@ -181,7 +181,12 @@ export type CuentaUsuario = {
   creado: string;
   casos: number;
   soy_yo: boolean;
+  // Último código de recuperación: quién lo generó, cuándo y su estado. Nunca trae el código.
+  ultimo_codigo: { por: string; fecha: string; estado: 'vigente' | 'usado' | 'anulado' | 'caducado' } | null;
 };
+
+// Código de recuperación recién generado: solo llega una vez, en esta respuesta.
+export type CodigoRecuperacion = { usuario: string; codigo: string; expira: string; minutos: number };
 
 export type DatosUsuarios = {
   buscar: string;
@@ -329,6 +334,15 @@ export function obtenerUsuarios(buscar = '') {
 
 export function cambiarRolUsuario(id: number, rol: string) {
   return pedir<{ usuario: string; rol: string; rol_nombre: string }>(`/api/personal/usuarios/${id}/rol`, { rol });
+}
+
+export function generarCodigoRecuperacion(id: number) {
+  return pedir<CodigoRecuperacion>(`/api/personal/usuarios/${id}/codigo`, {});
+}
+
+// Pública: cambia la contraseña con el código que entregó el personal. No inicia sesión.
+export function recuperarPassword(usuario: string, codigo: string, password: string, confirmar: string) {
+  return pedir<{ mensaje: string }>('/api/recuperar', { usuario, codigo, password, confirmar });
 }
 
 export function obtenerIndicadores() {

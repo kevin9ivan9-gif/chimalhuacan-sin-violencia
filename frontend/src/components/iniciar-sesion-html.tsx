@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'expo-router';
 
+import { alcance } from './alcance';
 import MarcoAcceso from './marco-acceso';
 
 type Props = {
@@ -40,6 +41,7 @@ export default function IniciarSesionHTML({ llamar, iniciarSesion }: Props) {
       texto="Entra para seguir donde te quedaste: ver tu resultado, la orientación o en qué va tu caso."
       llamar={llamar}
     >
+      <style>{alcance('.acceso', '.olvide{margin:-6px 0 18px;text-align:right;font-size:.95rem}')}</style>
       <form onSubmit={entrar} noValidate={false}>
         <button type="button" className="regresar" onClick={() => router.replace('/')}>
           ← Volver
@@ -84,6 +86,12 @@ export default function IniciarSesionHTML({ llamar, iniciarSesion }: Props) {
             </button>
           </div>
         </div>
+
+        <p className="olvide">
+          <button type="button" className="enlace-azul" onClick={() => router.push('/recuperar')}>
+            ¿Olvidaste tu contraseña?
+          </button>
+        </p>
 
         <button className="btn" type="submit" disabled={enviando} aria-busy={enviando}>
           {enviando ? 'Entrando...' : 'Entrar'}

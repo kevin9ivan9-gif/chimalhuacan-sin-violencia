@@ -1,5 +1,5 @@
 import UsuariosHTML from '@/components/usuarios-html';
-import { cambiarRolUsuario, obtenerUsuarios } from '@/lib/api';
+import { cambiarRolUsuario, generarCodigoRecuperacion, obtenerUsuarios } from '@/lib/api';
 import { useMarco } from '@/lib/use-marco';
 
 export default function Usuarios() {
@@ -11,6 +11,7 @@ export default function Usuarios() {
       {...marco}
       cargarUsuarios={obtenerUsuarios}
       cambiarRol={cambiarRolUsuario}
+      generarCodigo={generarCodigoRecuperacion}
     />
   );
 }
