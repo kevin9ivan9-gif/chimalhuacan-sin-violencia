@@ -5,7 +5,8 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/iniciar-sesion    revisa usuario y contraseña y devuelve un token
     GET  /api/fuentes           instituciones, líneas de ayuda, fuentes consultadas y avisos (pública)
     POST /api/cambiar-password  cambia la contraseña propia y devuelve un token nuevo
-    POST /api/recuperar         cambia la contraseña con un código de recuperación del personal (pública)
+    POST /api/cambiar-palabra   crea o cambia la palabra secreta de recuperación (pide la contraseña)
+    POST /api/recuperar         cambia la contraseña con la palabra secreta o con un código del personal (pública)
     GET  /api/yo                dice quién es el dueño del token
     GET  /api/detecte/opciones  roles, lugares, sobre, colonias, violentómetro y cuestionario
     POST /api/detecte           guarda las respuestas, calcula la evaluación y devuelve el folio
@@ -542,18 +543,23 @@ def api_registro():
     usuario = texto(datos, "usuario").strip()
     password = texto(datos, "password")
     confirmar = texto(datos, "confirmar")
+    palabra = normalizar_palabra(texto(datos, "palabra"))
     if not USUARIO_RE.match(usuario):
         return error_api("El usuario debe tener de 3 a 40 caracteres: letras, números, punto, guion o guion bajo.", 400)
     if len(password) < 8:
         return error_api("La contraseña debe tener al menos 8 caracteres.", 400)
     if password != confirmar:
         return error_api("Las contraseñas no coinciden.", 400)
+    problema = problema_de_palabra(palabra, usuario, password)
+    if problema:
+        return error_api(problema, 400)
     with closing(conectar()) as db:
         if db.execute("SELECT 1 FROM usuarios WHERE lower(usuario) = lower(%s)", (usuario,)).fetchone():
             return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
         password_hash = generate_password_hash(password)
         try:
-            db.execute("INSERT INTO usuarios (usuario, password_hash) VALUES (%s, %s)", (usuario, password_hash))
+            db.execute("INSERT INTO usuarios (usuario, password_hash, palabra_hash) VALUES (%s, %s, %s)",
+                       (usuario, password_hash, generate_password_hash(palabra)))
             db.commit()
         except IntegrityError:  # dos personas pidieron el mismo nombre al mismo tiempo
             return error_api("Ese nombre de usuario ya está en uso. Elige otro.", 409)
@@ -609,7 +615,34 @@ def api_fuentes():
 @app.route("/api/yo")
 @token_requerido
 def api_yo():
-    return jsonify(ok=True, usuario=g.usuario, rol=g.rol)
+    with closing(conectar()) as db:
+        fila = db.execute("SELECT palabra_hash IS NOT NULL AS tiene FROM usuarios WHERE usuario = %s",
+                          (g.usuario,)).fetchone()
+    # tiene_palabra solo dice si existe; la palabra nunca sale de la base.
+    return jsonify(ok=True, usuario=g.usuario, rol=g.rol, tiene_palabra=bool(fila["tiene"]))
+
+
+@app.route("/api/cambiar-palabra", methods=["POST"])
+@token_requerido
+def api_cambiar_palabra():
+    """Crea o cambia la palabra secreta de recuperación de quien tiene la sesión.
+    Espera: { actual, palabra, confirmar_palabra }. Pide la contraseña actual."""
+    datos = leer_json()
+    actual = texto(datos, "actual")
+    palabra = normalizar_palabra(texto(datos, "palabra"))
+    with closing(conectar()) as db:
+        fila = db.execute("SELECT password_hash FROM usuarios WHERE usuario = %s", (g.usuario,)).fetchone()
+        if not check_password_hash(fila["password_hash"], actual):
+            return error_api("La contraseña actual no es correcta.", 400)
+        if palabra != normalizar_palabra(texto(datos, "confirmar_palabra")):
+            return error_api("Las palabras secretas no coinciden.", 400)
+        problema = problema_de_palabra(palabra, g.usuario, actual)
+        if problema:
+            return error_api(problema, 400)
+        db.execute("""UPDATE usuarios SET palabra_hash = %s, recuperar_fallidos = 0, recuperar_bloqueo = NULL
+                      WHERE usuario = %s""", (generate_password_hash(palabra), g.usuario))
+        db.commit()
+    return jsonify(ok=True, mensaje="Tu palabra secreta de recuperación quedó guardada.")
 
 
 @app.route("/api/detecte/opciones")
@@ -1064,6 +1097,55 @@ ERROR_RECUPERAR = ("No se pudo cambiar la contraseña. Revisa tu usuario y el c�
 HASH_DE_RELLENO = generate_password_hash(secrets.token_urlsafe(16))
 
 
+MINIMO_PALABRA = 6
+INTENTOS_PALABRA = 5
+MINUTOS_BLOQUEO = 15
+ERROR_RECUPERAR_PALABRA = ("No se pudo cambiar la contraseña. Revisa tu usuario y tu palabra secreta. Después de "
+                           f"{INTENTOS_PALABRA} intentos fallidos se bloquea {MINUTOS_BLOQUEO} minutos. Si no creaste "
+                           "una palabra secreta o la olvidaste, pide ayuda al personal: te pueden dar un código.")
+
+
+def normalizar_palabra(valor):
+    """La palabra secreta no distingue mayúsculas ni espacios de más: «Mi Gato» = «mi  gato»."""
+    return " ".join(valor.split()).lower()
+
+
+def problema_de_palabra(palabra, usuario, password):
+    """Devuelve el motivo por el que la palabra secreta no sirve, o None si está bien."""
+    if len(palabra) < MINIMO_PALABRA:
+        return f"La palabra secreta debe tener al menos {MINIMO_PALABRA} caracteres."
+    if palabra == usuario.lower():
+        return "La palabra secreta no puede ser igual a tu nombre de usuario."
+    if palabra == normalizar_palabra(password):
+        return "La palabra secreta no puede ser igual a tu contraseña."
+    return None
+
+
+def recuperar_con_palabra(db, usuario, palabra, password):
+    """Cambia la contraseña si la palabra secreta es correcta. Cada fallo suma un intento en la base;
+    al quinto, la recuperación de esa cuenta se bloquea 15 minutos. Devuelve True si cambió."""
+    cuenta = db.execute("""SELECT id, palabra_hash, recuperar_fallidos,
+                                 recuperar_bloqueo > UTC_TIMESTAMP() AS bloqueada
+                          FROM usuarios WHERE usuario = %s FOR UPDATE""", (usuario,)).fetchone()
+    if not cuenta or not cuenta["palabra_hash"] or cuenta["bloqueada"]:
+        check_password_hash(HASH_DE_RELLENO, palabra)  # mismo tiempo de respuesta en todos los casos
+        return False
+    if not check_password_hash(cuenta["palabra_hash"], palabra):
+        fallidos = cuenta["recuperar_fallidos"] + 1
+        if fallidos >= INTENTOS_PALABRA:
+            db.execute("""UPDATE usuarios SET recuperar_fallidos = 0,
+                          recuperar_bloqueo = DATE_ADD(UTC_TIMESTAMP(), INTERVAL %s MINUTE) WHERE id = %s""",
+                       (MINUTOS_BLOQUEO, cuenta["id"]))
+        else:
+            db.execute("UPDATE usuarios SET recuperar_fallidos = %s WHERE id = %s", (fallidos, cuenta["id"]))
+        db.commit()
+        return False
+    db.execute("""UPDATE usuarios SET password_hash = %s, recuperar_fallidos = 0, recuperar_bloqueo = NULL
+                  WHERE id = %s""", (generate_password_hash(password), cuenta["id"]))
+    db.commit()
+    return True
+
+
 def nuevo_codigo():
     return "".join(secrets.choice(LETRAS_CODIGO) for _ in range(LARGO_CODIGO))
 
@@ -1117,7 +1199,8 @@ def api_personal_generar_codigo(usuario_id):
 
 @app.route("/api/recuperar", methods=["POST"])
 def api_recuperar():
-    """Cambia la contraseña con un código del personal. Espera: { usuario, codigo, password, confirmar }
+    """Cambia la contraseña con la palabra secreta { usuario, palabra, password, confirmar } o, como
+    respaldo, con un código del personal { usuario, codigo, password, confirmar }.
 
     Si algo no coincide (usuario, código, caducado, usado o sin intentos) el mensaje es siempre el mismo,
     para no revelar si el usuario existe. Cada intento fallido suma uno al código; al quinto se anula.
@@ -1126,12 +1209,20 @@ def api_recuperar():
     datos = leer_json()
     usuario = texto(datos, "usuario").strip()
     codigo = normalizar_codigo(texto(datos, "codigo"))
+    palabra = normalizar_palabra(texto(datos, "palabra"))
     password = texto(datos, "password")
     confirmar = texto(datos, "confirmar")
     if len(password) < 8:
         return error_api("La contraseña nueva debe tener al menos 8 caracteres.", 400)
     if password != confirmar:
         return error_api("Las contraseñas no coinciden.", 400)
+    if not codigo:
+        # Camino normal: la palabra secreta que la persona eligió (sin ayuda del personal).
+        with closing(conectar()) as db:
+            if not recuperar_con_palabra(db, usuario, palabra, password):
+                return error_api(ERROR_RECUPERAR_PALABRA, 400)
+        return jsonify(ok=True, mensaje="Listo: tu contraseña cambió. Ya puedes iniciar sesión con la nueva.")
+    # Respaldo: código que entregó el personal (para quien no tiene palabra secreta o la olvidó).
     with closing(conectar()) as db:
         vigente = db.execute("""
             SELECT cr.id, cr.codigo_hash, cr.intentos, u.id AS usuario_id

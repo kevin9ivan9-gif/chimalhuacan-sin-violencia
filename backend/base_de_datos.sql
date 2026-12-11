@@ -20,6 +20,13 @@ CREATE TABLE IF NOT EXISTS usuarios (
     creado        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Palabra secreta de recuperación (con hash, igual que la contraseña) y bloqueo por intentos.
+-- ADD COLUMN IF NOT EXISTS: en una base que ya existe (XAMPP o TiDB) solo agrega lo que falta.
+-- Las cuentas anteriores quedan con palabra_hash NULL: pueden crearla en Cambiar contraseña.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS palabra_hash VARCHAR(255) NULL;
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS recuperar_fallidos TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS recuperar_bloqueo DATETIME NULL; -- hasta cuándo no se puede intentar
+
 CREATE TABLE IF NOT EXISTS colonias (
     id            INT AUTO_INCREMENT PRIMARY KEY,
     nombre        VARCHAR(100) NOT NULL UNIQUE,

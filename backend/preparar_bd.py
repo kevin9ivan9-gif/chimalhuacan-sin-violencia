@@ -6,7 +6,8 @@ ADMIN_PASSWORD_INICIAL solo si la tabla usuarios está vacía. Se puede ejecutar
 borra ni duplica nada. No carga casos ni usuarios de prueba.
 
 Las tablas nuevas (por ejemplo notas_casos y codigos_recuperacion) se agregan en
-base_de_datos.sql con CREATE TABLE IF NOT EXISTS: al ejecutar este archivo en una base que ya tiene
+base_de_datos.sql con CREATE TABLE IF NOT EXISTS, y las columnas nuevas (palabra secreta de
+recuperación en usuarios) con ALTER TABLE ... ADD COLUMN IF NOT EXISTS: al ejecutar este archivo en una base que ya tiene
 datos (TiDB en Render), solo se crea lo que falta y no se toca ningún dato.
 
 Uso (Render lo hace solo en el comando de inicio):
