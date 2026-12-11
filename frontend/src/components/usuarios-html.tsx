@@ -151,10 +151,10 @@ export default function UsuariosHTML({ cargarUsuarios, cambiarRol, ...marco }: P
                         {cuenta.usuario}
                         {cuenta.soy_yo && <span className="tu"> (tú)</span>}
                       </th>
-                      <td><span className={cuenta.rol === 'personal' ? 'rol personal' : 'rol'}>{cuenta.rol_nombre}</span></td>
-                      <td>{cuenta.creado}</td>
-                      <td>{cuenta.casos}</td>
-                      <td>
+                      <td data-etiqueta="Rol"><span className={cuenta.rol === 'personal' ? 'rol personal' : 'rol'}>{cuenta.rol_nombre}</span></td>
+                      <td data-etiqueta="Cuenta creada">{cuenta.creado}</td>
+                      <td data-etiqueta="Casos">{cuenta.casos}</td>
+                      <td className="celda-accion">
                         {bloqueo !== '' ? (
                           <span className="bloqueo">{bloqueo}</span>
                         ) : confirmando === cuenta.id ? (
@@ -217,5 +217,19 @@ const CSS = `
 .mini:hover{background:var(--principal-hover);border-color:var(--principal-hover);color:var(--sobre-principal)}
 .mini:disabled{opacity:.5;cursor:not-allowed}
 .vacio{text-align:center;color:var(--tinta-suave);padding:24px}
+/* En celular cada cuenta es una tarjeta en vez de una fila que se sale de la pantalla */
+@media (max-width:639px){
+  .tabla-desplazable{border:0;overflow:visible}
+  .tabla-usuarios{min-width:0}
+  .tabla-usuarios thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .tabla-usuarios tbody{display:grid;gap:12px}
+  .tabla-usuarios tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:16px;border:1px solid var(--linea);border-radius:calc(var(--radio) + 4px);background:var(--superficie)}
+  .tabla-usuarios tbody th{grid-column:1 / -1;padding:0;border:0;font-size:1.05rem}
+  .tabla-usuarios td{padding:0;border:0;display:grid;gap:4px;justify-items:start}
+  .tabla-usuarios td[data-etiqueta]::before{content:attr(data-etiqueta);font:600 .72rem/1.3 var(--letra-texto);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-suave)}
+  .tabla-usuarios .celda-accion{grid-column:1 / -1;padding-top:10px;border-top:1px solid var(--linea)}
+  .tabla-usuarios tbody tr:hover td,.tabla-usuarios tbody tr:hover th{background:none}
+  .tabla-usuarios .vacio{grid-column:1 / -1}
+}
 .contenido > .alert{margin:0}
 `;
