@@ -205,6 +205,29 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   el navegador (registro, Cambiar contraseña, recuperar, cuenta anterior sin palabra, modo código).
   Las cuentas ficticias se borraron.
 
+## Indicadores como tablero (11/12/2026, rama funciones-personal)
+
+- /api/indicadores (solo personal, 403 a comun) acepta ?periodo=mes|6m|anio|todo (meses de
+  calendario que terminan en el mes actual). Devuelve tarjetas (total, este mes, abiertos,
+  concluidos, Alerta, cuentas), serie de los últimos 12 meses, niveles, estatus, colonias y lugares,
+  más SESNSP y la nota del mapa.
+- Privacidad: «menos de 5» y la segunda cifra oculta en cada grupo. Las cifras que aparecen dos veces
+  salen del mismo grupo (Alerta = dona de niveles, Concluidos = dona de estatus, este mes = último
+  punto de la gráfica). Si el total de un periodo dejaría despejar un mes oculto, se oculta otro mes.
+  Límite conocido (lo aceptó Kevin, con aviso en la pantalla): comparar dos periodos puede dejar ver
+  diferencias pequeñas.
+- Decisión de Kevin: los «últimos cambios de estatus» no se listan en el tablero (serían casos
+  sueltos); hay un botón a la bitácora general del Panel.
+- Pantalla: filtro de periodo, 6 tarjetas, área por mes (franja del periodo, cruz y globo con mouse o
+  flechas, vista de tabla), dona por nivel o estatus, barras de colonias y lugares. SVG propio, sin
+  librerías. Lo oculto se dibuja rayado y sin tamaño. Colores de gráficas revisados con el validador
+  (estatus: #9887ef, #d28e05, #2a9d8f, #e0663a, #3f9c4c; niveles: escala coral #7d6655 a #f8a37a).
+- Arreglo: en celular las pantallas del proceso se movían 40 px de lado (la barra de pasos usaba
+  scrollIntoView y el brillo del rediseño sobresalía). Ahora solo se desplaza la barra de pasos.
+- Pruebas: 19 de 19 (permisos, periodos, cifras reales y 500 conjuntos de datos al azar en los 4
+  periodos sin ninguna cifra de 1 a 4 visible ni una sola oculta). Con 46 casos ficticios, ya
+  borrados. Capturas en entregables/capturas_indicadores/.
+
 ## Pendiente
 
 1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
