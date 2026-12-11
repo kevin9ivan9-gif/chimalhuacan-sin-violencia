@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import type { Caso, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
-import { Sendero } from './ilustraciones';
+import { Brote, Sendero } from './ilustraciones';
 
 type Props = PropsMarco & {
   folio: string;
@@ -57,7 +57,8 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
       {casos && error === '' && (
         <div className="contenido">
           {casos.length === 0 && (
-            <section className="card">
+            <section className="card vacio-ilustrado">
+              <Brote />
               <h2>Aún no tienes casos</h2>
               <p>Cuando respondas Detecte, tu caso aparecerá aquí.</p>
               <button type="button" className="btn" onClick={() => router.replace('/detecte')}>Ir a Detecte</button>
@@ -65,7 +66,7 @@ export default function SeguimientoHTML({ folio, cargarCasos, ...marco }: Props)
           )}
 
           {casos.map((caso) => (
-            <article className={String(caso.folio) === folio ? 'card destacado' : 'card'} key={caso.folio}>
+            <article className={String(caso.folio) === folio ? 'card tarjeta-viva destacado' : 'card tarjeta-viva'} key={caso.folio}>
               <header className="caso-titulo">
                 <h2>Folio {caso.folio}</h2>
                 <span className="estado-actual">{caso.estado_nombre}</span>

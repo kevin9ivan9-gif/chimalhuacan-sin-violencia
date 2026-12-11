@@ -2,6 +2,8 @@
 // Usan las clases .ilus, .t-* (trazos) y .r-* (rellenos) de estilo-base.tsx.
 // No lleva 'use dom': se usa DENTRO de los DOM components. Todas son decorativas (aria-hidden).
 
+import type { ReactNode } from 'react';
+
 type Props = { className?: string };
 
 const base = (className?: string) => `ilus${className ? ` ${className}` : ''}`;
@@ -175,6 +177,86 @@ export function IconoAyuda({ className }: Props) {
       <path className="t-titulo" d="M6 26 C6 36 14 43 24 43 C34 43 42 36 42 26" />
       <path className="t-titulo" d="M6 26 C9 24 12 25 14 28 M42 26 C39 24 36 25 34 28" />
       <path className="r-acento" d="M24 32 C18.5 28 16 25 16 22 C16 19.6 17.9 17.8 20.2 17.8 C21.9 17.8 23.2 18.7 24 20.1 C24.8 18.7 26.1 17.8 27.8 17.8 C30.1 17.8 32 19.6 32 22 C32 25 29.5 28 24 32 Z" />
+    </svg>
+  );
+}
+
+// Portada (grande): amanecer sobre el cerro, con casas, un camino que avanza y el escudo.
+// Todo va dentro de una ventana redonda; el fondo usa un degradado con los colores del tema.
+export function Amanecer({ className }: Props) {
+  return (
+    <svg className={base(className)} viewBox="0 0 480 420" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="amanecer-cielo" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--acento-suave)' }} />
+          <stop offset=".55" style={{ stopColor: 'var(--papel-2)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--principal-suave)' }} />
+        </linearGradient>
+        <radialGradient id="amanecer-halo">
+          <stop offset="0" style={{ stopColor: 'var(--acento)', stopOpacity: 0.35 }} />
+          <stop offset="1" style={{ stopColor: 'var(--acento)', stopOpacity: 0 }} />
+        </radialGradient>
+        <clipPath id="amanecer-ventana"><circle cx="240" cy="210" r="182" /></clipPath>
+      </defs>
+      <circle cx="240" cy="210" r="182" style={{ fill: 'url(#amanecer-cielo)' }} />
+      <g clipPath="url(#amanecer-ventana)">
+        <circle cx="318" cy="150" r="78" style={{ fill: 'url(#amanecer-halo)' }} />
+        <circle className="r-sol" cx="318" cy="150" r="30" />
+        <path className="t-tinta" d="M150 98 l8 6 l8 -6 M180 82 l6 5 l6 -5" />
+        {/* Cerro grande y cerro de atrás */}
+        <path style={{ fill: 'var(--superficie-2)' }} className="t-tenue" d="M20 300 C90 230 150 196 210 214 C262 230 300 268 350 262 C400 256 430 236 470 250 V420 H20 Z" />
+        <path style={{ fill: 'var(--superficie)' }} className="t-tinta" d="M40 330 C110 286 170 274 236 290 C300 306 350 300 420 284 C440 280 456 280 470 282 V420 H40 Z" />
+        {/* Casas sobre el cerro */}
+        <g>
+          <path className="t-titulo" d="M232 286 L250 270 L268 286 M236 283 V304 H264 V283" />
+          <rect className="r-acento" x="246" y="290" width="7" height="7" rx="1" />
+          <path className="t-titulo" d="M282 292 L296 280 L310 292 M285 290 V306 H307 V290" />
+          <path className="t-tinta" d="M198 296 L210 286 L222 296 M201 294 V308 H219 V294" />
+        </g>
+        {/* Camino que sube hasta las casas */}
+        <path className="t-principal" d="M150 420 C170 386 226 380 236 350 C246 322 220 318 246 306" />
+        <path className="t-punteado" d="M196 420 C214 392 262 384 270 356 C278 330 256 324 276 312" />
+        <path className="t-principal" d="M96 352 q3 -10 6 0 M106 348 q3 -12 6 0 M380 330 q3 -10 6 0 M390 326 q3 -12 6 0" />
+      </g>
+      <circle className="t-tenue" cx="240" cy="210" r="182" />
+      <circle className="t-tenue" cx="240" cy="210" r="198" strokeDasharray="2 10" />
+      <EscudoCorazonTrazo x={40} y={58} escala={1.1} />
+      <circle className="r-principal" cx="440" cy="84" r="6" />
+      <circle className="r-acento" cx="420" cy="380" r="4" />
+    </svg>
+  );
+}
+
+// Iconos de los seis pasos de la portada (mismo trazo fino).
+const TRAZOS_DE_PASO: Record<number, ReactNode> = {
+  1: (<><path className="t-titulo" d="M10 8 H30 V40 H10 Z" /><path className="t-tinta" d="M15 16 H25 M15 22 H25 M15 28 H21" /><circle className="t-principal" cx="31" cy="29" r="7" /><path className="t-principal" d="M36 34 L42 40" /></>),
+  2: (<><path className="t-titulo" d="M6 32 A18 18 0 0 1 42 32" /><path className="t-tenue" d="M12 32 A12 12 0 0 1 36 32" /><path className="t-acento" d="M24 32 L33 20" /><circle className="r-acento" cx="24" cy="32" r="3" /></>),
+  3: (<><circle className="t-titulo" cx="24" cy="24" r="17" /><path className="r-principal" d="M24 11 L28 24 L24 37 L20 24 Z" /><path className="r-acento" d="M24 11 L28 24 L20 24 Z" /></>),
+  4: (<><path className="t-titulo" d="M4 26 L12 19 L20 26 M6 24 V38 H18 V24" /><path className="t-titulo" d="M28 26 L36 19 L44 26 M30 24 V38 H42 V24" /><path className="t-principal" d="M18 32 C22 26 26 26 30 32" /><path className="t-acento" d="M19 12 H29 M26 9 L29 12 L26 15" /></>),
+  5: (<><path className="t-punteado" d="M6 40 C16 38 14 28 24 26 C34 24 32 14 40 12" /><circle className="r-principal" cx="8" cy="40" r="3.5" /><circle className="r-sol" cx="24" cy="26" r="4" /><path className="t-titulo" d="M38 14 V4 M38 5 H46 L43 8 L46 11 H38" /></>),
+  6: (<><path className="t-tinta" d="M8 40 H42 M8 40 V8" /><path className="r-principal" d="M13 40 V30 H19 V40 Z M23 40 V22 H29 V40 Z" /><path className="r-sol" d="M33 40 V14 H39 V40 Z" /><path className="t-acento" d="M14 26 L26 18 L36 10" /></>),
+};
+
+export function IconoPaso({ numero, className }: Props & { numero: number }) {
+  return (
+    <svg className={base(className)} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      {TRAZOS_DE_PASO[numero]}
+    </svg>
+  );
+}
+
+// Estado vacío («Aún no tienes casos»): un brote que nace junto a un camino punteado.
+export function Brote({ className }: Props) {
+  return (
+    <svg className={base(className)} viewBox="0 0 240 170" aria-hidden="true" focusable="false">
+      <ellipse cx="120" cy="150" rx="86" ry="10" style={{ fill: 'var(--superficie-2)' }} />
+      <path className="t-tenue" d="M20 150 H220" />
+      <path className="t-punteado" d="M30 160 C70 150 90 156 118 150" />
+      <path className="t-principal" d="M120 150 V92" />
+      <path className="r-principal" d="M120 112 C100 112 86 98 84 78 C104 78 118 92 120 112 Z" />
+      <path className="r-principal" d="M120 100 C122 80 138 66 160 66 C158 88 142 100 120 100 Z" />
+      <circle className="r-sol" cx="186" cy="40" r="14" />
+      <path className="t-tinta" d="M60 54 l6 5 l6 -5 M82 40 l5 4 l5 -4" />
     </svg>
   );
 }
