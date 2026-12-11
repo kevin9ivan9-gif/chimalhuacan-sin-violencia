@@ -5,6 +5,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/iniciar-sesion    revisa usuario y contraseña y devuelve un token
     GET  /api/fuentes           instituciones, líneas de ayuda, fuentes consultadas y avisos (pública)
     POST /api/cambiar-password  cambia la contraseña propia y devuelve un token nuevo
+    POST /api/recuperar         cambia la contraseña con un código de recuperación del personal (pública)
     GET  /api/yo                dice quién es el dueño del token
     GET  /api/detecte/opciones  roles, lugares, sobre, colonias, violentómetro y cuestionario
     POST /api/detecte           guarda las respuestas, calcula la evaluación y devuelve el folio
@@ -23,6 +24,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
     GET  /api/personal/usuarios cuentas con rol, fecha y casos; ?buscar=texto filtra (solo personal)
     POST /api/personal/usuarios/<id>/rol  cambia el rol comun <-> personal (solo personal)
+    POST /api/personal/usuarios/<id>/codigo  genera un código de recuperación (solo personal)
 
 GET / solo responde que la API está encendida: la página web es el frontend de Expo.
 
@@ -37,6 +39,7 @@ import csv
 import io
 import os
 import re
+import secrets
 from contextlib import closing
 from datetime import datetime, timezone
 from functools import wraps
@@ -994,8 +997,13 @@ def api_personal_usuarios():
     with closing(conectar()) as db:
         filas = db.execute(f"""
             SELECT u.id, u.usuario, u.rol, u.creado,
-                   (SELECT COUNT(*) FROM detecciones d WHERE d.usuario = u.usuario) AS casos
-            FROM usuarios u {condicion}
+                   (SELECT COUNT(*) FROM detecciones d WHERE d.usuario = u.usuario) AS casos,
+                   cr.creado_por AS codigo_por, cr.creado AS codigo_creado, cr.usado AS codigo_usado,
+                   cr.anulado AS codigo_anulado, cr.expira > UTC_TIMESTAMP() AS codigo_vigente
+            FROM usuarios u
+            LEFT JOIN codigos_recuperacion cr ON cr.id = (
+                SELECT MAX(c2.id) FROM codigos_recuperacion c2 WHERE c2.usuario_id = u.id)
+            {condicion}
             ORDER BY u.usuario LIMIT {MAXIMO_USUARIOS}
         """, parametros).fetchall()
         total_personal = db.execute("SELECT COUNT(*) AS n FROM usuarios WHERE rol = %s",
@@ -1004,7 +1012,8 @@ def api_personal_usuarios():
                    usuarios=[{"id": f["id"], "usuario": f["usuario"], "rol": f["rol"],
                               "rol_nombre": ROLES_DE_CUENTA.get(f["rol"], f["rol"]),
                               "creado": fecha_local(f["creado"]), "casos": int(f["casos"]),
-                              "soy_yo": f["usuario"] == g.usuario} for f in filas])
+                              "soy_yo": f["usuario"] == g.usuario,
+                              "ultimo_codigo": estado_de_codigo(f)} for f in filas])
 
 
 @app.route("/api/personal/usuarios/<int:usuario_id>/rol", methods=["POST"])
@@ -1037,6 +1046,113 @@ def api_personal_cambiar_rol(usuario_id):
         db.execute("UPDATE usuarios SET rol = %s WHERE id = %s", (rol, usuario_id))
         db.commit()
     return jsonify(ok=True, id=usuario_id, usuario=cuenta["usuario"], rol=rol, rol_nombre=ROLES_DE_CUENTA[rol])
+
+
+# ---------------------------------------------------------------------------
+# Recuperar contraseña con un código del personal (las cuentas no tienen correo)
+# ---------------------------------------------------------------------------
+# Sin 0/O ni 1/I/L para que no se confundan al dictarlo o copiarlo. 8 caracteres de 31 posibles.
+LETRAS_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+LARGO_CODIGO = 8
+MINUTOS_CODIGO = 30
+INTENTOS_CODIGO = 5
+ERROR_RECUPERAR = ("No se pudo cambiar la contraseña. Revisa tu usuario y el código: el código dura "
+                   f"{MINUTOS_CODIGO} minutos, sirve una sola vez y deja de servir después de "
+                   f"{INTENTOS_CODIGO} intentos. Si no funciona, pide uno nuevo al personal.")
+# Hash de un código cualquiera: cuando el usuario no existe se revisa contra este, para que la
+# respuesta tarde lo mismo y no deje adivinar qué usuarios existen.
+HASH_DE_RELLENO = generate_password_hash(secrets.token_urlsafe(16))
+
+
+def nuevo_codigo():
+    return "".join(secrets.choice(LETRAS_CODIGO) for _ in range(LARGO_CODIGO))
+
+
+def normalizar_codigo(valor):
+    """Acepta el código con guion, espacios o minúsculas: ABCD-2345, abcd 2345..."""
+    return re.sub(r"[\s-]", "", valor).upper()
+
+
+def estado_de_codigo(fila):
+    """Resumen del último código de una cuenta para la lista de usuarios (nunca el código)."""
+    if not fila.get("codigo_creado"):
+        return None
+    if fila["codigo_usado"]:
+        estado = "usado"
+    elif fila["codigo_anulado"]:
+        estado = "anulado"
+    elif fila["codigo_vigente"]:
+        estado = "vigente"
+    else:
+        estado = "caducado"
+    return {"por": fila["codigo_por"], "fecha": fecha_local(fila["codigo_creado"]), "estado": estado}
+
+
+@app.route("/api/personal/usuarios/<int:usuario_id>/codigo", methods=["POST"])
+@token_requerido
+@personal_requerido
+def api_personal_generar_codigo(usuario_id):
+    """Genera un código de recuperación para otra cuenta. El código solo viaja en esta respuesta:
+    en la base queda su hash, quién lo generó y cuándo. Anula los códigos anteriores de esa cuenta."""
+    with closing(conectar()) as db:
+        cuenta = db.execute("SELECT id, usuario FROM usuarios WHERE id = %s FOR UPDATE", (usuario_id,)).fetchone()
+        if not cuenta:
+            return error_api("No encontramos esa cuenta.", 404)
+        if cuenta["usuario"] == g.usuario:
+            return error_api("Para tu propia cuenta usa «Contraseña» en el menú.", 400)
+        codigo = nuevo_codigo()
+        db.execute("UPDATE codigos_recuperacion SET anulado = 1 WHERE usuario_id = %s AND usado IS NULL AND anulado = 0",
+                   (usuario_id,))
+        db.execute("""INSERT INTO codigos_recuperacion (usuario_id, codigo_hash, creado_por, expira)
+                      VALUES (%s, %s, %s, DATE_ADD(UTC_TIMESTAMP(), INTERVAL %s MINUTE))""",
+                   (usuario_id, generate_password_hash(codigo), g.usuario, MINUTOS_CODIGO))
+        db.commit()
+        expira = db.execute("SELECT expira FROM codigos_recuperacion WHERE usuario_id = %s ORDER BY id DESC LIMIT 1",
+                            (usuario_id,)).fetchone()["expira"]
+    respuesta = jsonify(ok=True, usuario=cuenta["usuario"], codigo=f"{codigo[:4]}-{codigo[4:]}",
+                        expira=fecha_local(expira), minutos=MINUTOS_CODIGO)
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta, 201
+
+
+@app.route("/api/recuperar", methods=["POST"])
+def api_recuperar():
+    """Cambia la contraseña con un código del personal. Espera: { usuario, codigo, password, confirmar }
+
+    Si algo no coincide (usuario, código, caducado, usado o sin intentos) el mensaje es siempre el mismo,
+    para no revelar si el usuario existe. Cada intento fallido suma uno al código; al quinto se anula.
+    Al cambiar la contraseña, las sesiones abiertas de esa cuenta dejan de servir (el token lleva la
+    huella de la contraseña). No inicia sesión: la persona entra después con su contraseña nueva."""
+    datos = leer_json()
+    usuario = texto(datos, "usuario").strip()
+    codigo = normalizar_codigo(texto(datos, "codigo"))
+    password = texto(datos, "password")
+    confirmar = texto(datos, "confirmar")
+    if len(password) < 8:
+        return error_api("La contraseña nueva debe tener al menos 8 caracteres.", 400)
+    if password != confirmar:
+        return error_api("Las contraseñas no coinciden.", 400)
+    with closing(conectar()) as db:
+        vigente = db.execute("""
+            SELECT cr.id, cr.codigo_hash, cr.intentos, u.id AS usuario_id
+            FROM usuarios u JOIN codigos_recuperacion cr ON cr.usuario_id = u.id
+            WHERE u.usuario = %s AND cr.usado IS NULL AND cr.anulado = 0
+              AND cr.expira > UTC_TIMESTAMP() AND cr.intentos < %s
+            ORDER BY cr.id DESC LIMIT 1 FOR UPDATE""", (usuario, INTENTOS_CODIGO)).fetchone()
+        if not vigente:
+            check_password_hash(HASH_DE_RELLENO, codigo)  # mismo tiempo de respuesta
+            return error_api(ERROR_RECUPERAR, 400)
+        if len(codigo) != LARGO_CODIGO or not check_password_hash(vigente["codigo_hash"], codigo):
+            intentos = vigente["intentos"] + 1  # la fila está bloqueada (FOR UPDATE) hasta el commit
+            db.execute("UPDATE codigos_recuperacion SET intentos = %s, anulado = %s WHERE id = %s",
+                       (intentos, 1 if intentos >= INTENTOS_CODIGO else 0, vigente["id"]))
+            db.commit()
+            return error_api(ERROR_RECUPERAR, 400)
+        db.execute("UPDATE usuarios SET password_hash = %s WHERE id = %s",
+                   (generate_password_hash(password), vigente["usuario_id"]))
+        db.execute("UPDATE codigos_recuperacion SET usado = UTC_TIMESTAMP() WHERE id = %s", (vigente["id"],))
+        db.commit()
+    return jsonify(ok=True, mensaje="Listo: tu contraseña cambió. Ya puedes iniciar sesión con la nueva.")
 
 
 @app.route("/")

@@ -91,6 +91,23 @@ CREATE TABLE IF NOT EXISTS notas_casos (
     FOREIGN KEY (deteccion_id) REFERENCES detecciones(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Códigos de recuperación de contraseña. Las cuentas no tienen correo: alguien del personal genera
+-- un código para una cuenta y se lo entrega en persona. Se guarda solo el hash del código. Dura 30
+-- minutos, sirve una vez, un código nuevo anula el anterior y se anula tras 5 intentos fallidos.
+-- Los renglones no se borran: quedan como registro de quién generó cada código y cuándo.
+CREATE TABLE IF NOT EXISTS codigos_recuperacion (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id  INT NOT NULL,
+    codigo_hash VARCHAR(255) NOT NULL,
+    creado_por  VARCHAR(40) COLLATE utf8mb4_bin NOT NULL, -- usuario del personal que lo generó
+    creado      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira      DATETIME NOT NULL,
+    usado       DATETIME NULL,              -- cuándo se usó para cambiar la contraseña
+    anulado     TINYINT NOT NULL DEFAULT 0, -- 1 = lo reemplazó otro código o se acabaron los intentos
+    intentos    TINYINT NOT NULL DEFAULT 0, -- intentos fallidos con este código
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- Datos iniciales: colonias.
 -- Fuente: Catálogo Nacional de Códigos Postales de Correos de México (SEPOMEX), estado de México,
 -- municipio Chimalhuacán (clave 031): 128 asentamientos. Descargado el 07/11/2026 de
