@@ -22,7 +22,7 @@ API JSON para la app de Expo (rutas que empiezan con /api):
     POST /api/personal/casos/<folio>/notas   agrega una nota interna al caso (solo personal)
     GET  /api/personal/casos.csv  la tabla de reportes en CSV; ?estado= filtra igual (solo personal)
     GET  /api/personal/bitacora últimos cambios de estatus de todos los casos (solo personal)
-    GET  /api/indicadores       cifras agregadas con protección de privacidad (solo personal)
+    GET  /api/indicadores       tablero de cifras agregadas con privacidad; ?periodo= filtra (solo personal)
     GET  /api/personal/usuarios cuentas con rol, fecha y casos; ?buscar=texto filtra (solo personal)
     POST /api/personal/usuarios/<id>/rol  cambia el rol comun <-> personal (solo personal)
     POST /api/personal/usuarios/<id>/codigo  genera un código de recuperación (solo personal)
@@ -358,18 +358,43 @@ def mes_local(fecha_utc):
     return fecha.year, fecha.month
 
 
-def conteo_por_mes(fechas):
-    """Cuenta casos por mes, incluyendo con 0 los meses sin casos entre el primero y el último."""
-    meses = [mes_local(f) for f in fechas]
-    if not meses:
-        return []
-    anio, mes = min(meses)
-    ultimo = max(meses)
-    resultado = []
-    while (anio, mes) <= ultimo:
-        resultado.append((f"{MESES[mes - 1]} {anio}", meses.count((anio, mes))))
-        anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
-    return resultado
+def mes_anterior(anio, mes, cuantos=1):
+    """Resta meses a (año, mes): mes_anterior(2026, 1) -> (2025, 12)."""
+    total = anio * 12 + (mes - 1) - cuantos
+    return total // 12, total % 12 + 1
+
+
+def ultimos_meses(fechas, cuantos=12):
+    """Cuenta casos por mes en los últimos `cuantos` meses de calendario, terminando en el mes actual
+    (hora de la computadora). Los meses sin casos aparecen con 0."""
+    hoy = datetime.now().astimezone()
+    meses = [mes_anterior(hoy.year, hoy.month, i) for i in range(cuantos - 1, -1, -1)]
+    contados = [mes_local(f) for f in fechas]
+    return [(f"{MESES[m - 1]} {a}", contados.count((a, m))) for a, m in meses]
+
+
+def una_cifra(cantidad):
+    """Una cifra suelta con la regla 1: de 1 a 4 se muestra como «menos de 5»."""
+    oculta = 0 < cantidad < MINIMO_VISIBLE
+    return {"valor": None if oculta else cantidad, "texto": "menos de 5" if oculta else str(cantidad)}
+
+
+def completar_ocultas(filas):
+    """Regla 2 sobre filas ya protegidas: si en el grupo quedó exactamente una oculta, oculta también
+    la visible más pequeña (de preferencia no 0), para que no se pueda despejar restando del total."""
+    ocultas = [f for f in filas if f["valor"] is None]
+    if len(ocultas) == 1:
+        visibles = [f for f in filas if f["valor"] is not None]
+        candidatos = [f for f in visibles if f["valor"] > 0] or visibles
+        if candidatos:
+            elegida = min(candidatos, key=lambda f: f["valor"])
+            elegida["valor"], elegida["texto"] = None, "oculto por privacidad"
+    return filas
+
+
+def ocultar(fila):
+    if fila["valor"] is not None:
+        fila["valor"], fila["texto"] = None, "oculto por privacidad"
 
 
 # ---------------------------------------------------------------------------
@@ -921,38 +946,97 @@ def api_personal_bitacora():
          "a": NOMBRE_ESTADO.get(f["estado"], f["estado"])} for f in filas])
 
 
+PERIODOS = {"mes": ("Último mes", 1), "6m": ("Últimos 6 meses", 6), "anio": ("Último año", 12), "todo": ("Todo", None)}
+
+
 @app.route("/api/indicadores")
 @token_requerido
 @personal_requerido
 def api_indicadores():
-    """Tablero para el personal: solo cifras agregadas, sin nombres ni usuarios."""
+    """Tablero para el personal: solo cifras agregadas, sin nombres, usuarios ni folios.
+
+    ?periodo=mes|6m|anio|todo (meses de calendario que terminan en el mes actual; «todo» si no se da)
+    filtra las tarjetas, la dona y las barras. La gráfica por mes siempre muestra los últimos 12 meses.
+    Privacidad: cada cifra de 1 a 4 es «menos de 5», y en cada grupo se oculta otra si solo quedaría
+    una escondida. Las cifras que se repiten en dos lugares (Alerta, Concluidos, este mes) salen del
+    mismo grupo protegido, para que no se pueda despejar comparando una tarjeta con una gráfica."""
+    clave = request.args.get("periodo", "todo").strip() or "todo"
+    if clave not in PERIODOS:
+        return error_api("Periodo no válido. Usa mes, 6m, anio o todo.", 400)
+    nombre_periodo, cuantos_meses = PERIODOS[clave]
     with closing(conectar()) as db:
         asegurar_evaluaciones(db)
+        asegurar_bitacora(db)
         db.commit()
-        casos = db.execute("""SELECT d.colonia_id, d.lugar, d.fecha, e.nivel
-                              FROM detecciones d JOIN evaluaciones e ON e.deteccion_id = d.id""").fetchall()
+        todos = db.execute("""
+            SELECT d.colonia_id, d.lugar, d.fecha, e.nivel, b.estado
+            FROM detecciones d
+            JOIN evaluaciones e ON e.deteccion_id = d.id
+            JOIN bitacora_casos b ON b.id = (SELECT MAX(b2.id) FROM bitacora_casos b2 WHERE b2.deteccion_id = d.id)
+        """).fetchall()
         colonias = db.execute("SELECT id, nombre FROM colonias ORDER BY nombre").fetchall()
         total_colonias = db.execute("SELECT COUNT(*) AS n FROM colonias WHERE activa = 1").fetchone()["n"]
-    total = len(casos)
-    # Con más de 100 colonias, solo se muestran las que tienen casos. Se protegen en orden alfabético
-    # y luego se ordenan: primero las visibles de mayor a menor y al final las ocultas, por nombre,
-    # para que el orden no revele cuál cifra escondida es mayor.
+        cuentas = db.execute("SELECT COUNT(*) AS n FROM usuarios").fetchone()["n"]
+
+    hoy = datetime.now().astimezone()
+    desde = mes_anterior(hoy.year, hoy.month, cuantos_meses - 1) if cuantos_meses else None
+    casos = [x for x in todos if desde is None or mes_local(x["fecha"]) >= desde]
+
+    # Serie de 12 meses (no depende del filtro) y la tarjeta «este mes», que es su último punto.
+    meses = proteger(ultimos_meses([x["fecha"] for x in todos]))
+    niveles = proteger([(NIVELES[n]["nombre"], sum(1 for x in casos if x["nivel"] == n)) for n in NIVELES])
+    estatus = proteger([(e["nombre"], sum(1 for x in casos if x["estado"] == e["clave"])) for e in ESTADOS])
+    concluidos = sum(1 for x in casos if x["estado"] == "concluido")
+    par = proteger([("Abiertos", len(casos) - concluidos), ("Concluidos", concluidos)])
+    # Concluidos aparece en la dona de estatus y en su tarjeta: si se oculta en un lado, se oculta en
+    # los dos (y Abiertos con él), y luego se vuelve a revisar que la dona no quede con una sola oculta.
+    fila_concluido = next(f for f in estatus if f["etiqueta"] == "Concluido")
+    if fila_concluido["valor"] is None or par[1]["valor"] is None:
+        ocultar(fila_concluido)
+        ocultar(par[0])
+        ocultar(par[1])
+        completar_ocultas(estatus)
+
+    # El total del periodo es la suma de los meses de la gráfica que caen en el periodo. Si en esos meses
+    # hay exactamente uno oculto y el total se ve, ese mes se despejaría restando: se oculta otro mes de
+    # la misma ventana (o el total, si la ventana es de un solo mes).
+    total = una_cifra(len(casos))
+    if cuantos_meses and total["valor"] is not None:
+        ventana = meses[-cuantos_meses:]
+        if sum(1 for m in ventana if m["valor"] is None) == 1:
+            otros = [m for m in ventana if m["valor"]]
+            if otros:
+                ocultar(min(otros, key=lambda m: m["valor"]))
+            else:
+                ocultar(total)
+
     por_colonia = [(c["nombre"], sum(1 for x in casos if x["colonia_id"] == c["id"])) for c in colonias]
-    protegidas = proteger([(nombre, n) for nombre, n in por_colonia if n > 0])
+    protegidas = proteger([(n, k) for n, k in por_colonia if k > 0])
     protegidas.sort(key=lambda c: (c["valor"] is None, -(c["valor"] or 0), c["etiqueta"]))
+
     return jsonify(
         ok=True,
         minimo=MINIMO_VISIBLE,
-        total={"valor": total if total >= MINIMO_VISIBLE else None,
-               "texto": str(total) if total >= MINIMO_VISIBLE else "menos de 5"},
+        periodo={"clave": clave, "nombre": nombre_periodo,
+                 "desde": f"{MESES[desde[1] - 1]} {desde[0]}" if desde else None,
+                 "opciones": [{"clave": k, "nombre": v[0]} for k, v in PERIODOS.items()]},
+        tarjetas={
+            "total": total,
+            "este_mes": {"valor": meses[-1]["valor"], "texto": meses[-1]["texto"]},
+            "abiertos": {"valor": par[0]["valor"], "texto": par[0]["texto"]},
+            "concluidos": {"valor": par[1]["valor"], "texto": par[1]["texto"]},
+            "alerta": {"valor": niveles[3]["valor"], "texto": niveles[3]["texto"]},
+            "cuentas": una_cifra(cuentas),
+        },
+        meses=meses,
+        niveles=niveles,
+        estatus=estatus,
         colonias=protegidas,
-        colonias_sin_casos=total_colonias - sum(1 for _, n in por_colonia if n > 0),
+        colonias_sin_casos=total_colonias - sum(1 for _, k in por_colonia if k > 0),
+        lugares=proteger([(lugar, sum(1 for x in casos if x["lugar"] == lugar)) for lugar in LUGARES]),
         mapa=LIMITES_COLONIAS,
         # Datos públicos oficiales, separados de los casos registrados en esta página.
         oficiales=ESTADISTICAS_SESNSP,
-        niveles=proteger([(NIVELES[n]["nombre"], sum(1 for x in casos if x["nivel"] == n)) for n in NIVELES]),
-        lugares=proteger([(lugar, sum(1 for x in casos if x["lugar"] == lugar)) for lugar in LUGARES]),
-        meses=proteger(conteo_por_mes([x["fecha"] for x in casos])),
     )
 
 
