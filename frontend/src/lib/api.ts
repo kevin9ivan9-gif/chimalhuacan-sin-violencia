@@ -133,9 +133,14 @@ export type Cifra = { etiqueta: string; valor: number | null; texto: string };
 
 export type Indicadores = {
   minimo: number;
-  total: { valor: number | null; texto: string };
+  periodo: { clave: string; nombre: string; desde: string | null; opciones: { clave: string; nombre: string }[] };
+  tarjetas: Record<'total' | 'este_mes' | 'abiertos' | 'concluidos' | 'alerta' | 'cuentas', { valor: number | null; texto: string }>;
+  meses: Cifra[]; // siempre los últimos 12 meses
+  niveles: Cifra[];
+  estatus: Cifra[];
   colonias: Cifra[];
   colonias_sin_casos: number;
+  lugares: Cifra[];
   oficiales: {
     fuente: string;
     archivo: string;
@@ -147,9 +152,6 @@ export type Indicadores = {
     delitos: { nombre: string; subtipos: string[]; valores: number[] }[];
   };
   mapa: { hay_limites_confiables: boolean; nota: string; revisado: { fuente: string; url: string; consultado: string }[] };
-  niveles: Cifra[];
-  lugares: Cifra[];
-  meses: Cifra[];
 };
 
 // Una fila de la tabla de reportes del panel de personal.
@@ -356,8 +358,9 @@ export function recuperarPassword(usuario: string, secreto: { palabra?: string; 
   return pedir<{ mensaje: string }>('/api/recuperar', { usuario, ...secreto, password, confirmar });
 }
 
-export function obtenerIndicadores() {
-  return pedir<Indicadores>('/api/indicadores');
+// periodo: mes, 6m, anio o todo. Flask lo valida y aplica la regla de privacidad en cada vista.
+export function obtenerIndicadores(periodo = 'todo') {
+  return pedir<Indicadores>(`/api/indicadores?periodo=${encodeURIComponent(periodo)}`);
 }
 
 export function obtenerOpciones() {
