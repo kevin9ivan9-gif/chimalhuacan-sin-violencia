@@ -138,6 +138,29 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   (por ejemplo los de prueba_capturas), hay que borrar también sus renglones de notas_casos antes
   de borrar el caso.
 
+## Rediseño visual (11/12/2026, rama funciones-personal, sin mezclar con main)
+
+- Mismos colores (#1D1915, #86BDB4, #E59C7E) y letras (Fraunces y Figtree). Lo nuevo son brillos
+  y sombras hechos con esos mismos colores, transparentes. Sin imágenes: todo es CSS y SVG en el
+  código, así que la página no pesa más.
+- Base (estilo-base, marco-proceso, barra-superior): tarjetas con sombra suave, botones que se
+  levantan, barra superior translúcida, paso actual con línea verde agua a coral, brillo detrás
+  del título.
+- Animaciones suaves: camino punteado que avanza, sol que respira, ilustración que flota y secciones
+  que aparecen al desplazarse (CSS, sin JavaScript). Con «reducir movimiento» todo queda quieto y
+  visible.
+- Ilustraciones nuevas en ilustraciones.tsx: Amanecer (portada), IconoPaso (6 iconos) y Brote
+  (estado vacío «Aún no tienes casos»).
+- Portada nueva: chip, título con subrayado coral, escena con globos flotantes, resumen de 3 datos,
+  pasos y «Lo que cuidamos» en tarjetas, líneas de ayuda en tarjetas (911 en coral) y banda final
+  con borde en degradado.
+- Iniciar sesión y registro: brillos, garantías en tarjetas y formulario con borde en degradado.
+- Usuarios en celular: cada cuenta es una tarjeta.
+- Sin cambios en reglas, backend, textos de 911/089 ni en el aviso de proyecto escolar.
+- Capturas en entregables/capturas_rediseno/: antes/ y despues/ (14 pantallas en 1280 y 375 px,
+  tomadas con Edge sin ventana) y comparaciones/ (antes y después lado a lado). Las cuentas
+  ficticias usadas se borraron.
+
 ## Pendiente
 
 1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
