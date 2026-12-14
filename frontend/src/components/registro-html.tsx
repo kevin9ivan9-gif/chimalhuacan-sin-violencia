@@ -89,6 +89,7 @@ export default function RegistroHTML({ llamar, registrarse }: Props) {
           <label htmlFor="usuario">
             Nombre de usuario
             <span className="ayuda">De 3 a 40 caracteres: letras, números, punto, guion o guion bajo. Puedes usar un apodo; no necesitas tu nombre completo.</span>
+            <span className="ayuda aviso-usuario">Elige bien tu nombre de usuario; después no se podrá cambiar.</span>
           </label>
           <input
             type="text"
@@ -160,7 +161,7 @@ export default function RegistroHTML({ llamar, registrarse }: Props) {
           {enviando ? 'Creando cuenta...' : 'Crear cuenta'}
         </button>
 
-        <style>{alcance('.acceso', '.campo-palabra{padding-top:16px;border-top:1px solid var(--linea)}')}</style>
+        <style>{alcance('.acceso', '.campo-palabra{padding-top:16px;border-top:1px solid var(--linea)}.aviso-usuario{color:var(--aviso-tinta);font-weight:600}')}</style>
         <p className="pie">
           ¿Ya tienes cuenta?{' '}
           <button type="button" className="enlace-azul" onClick={() => router.replace('/iniciar-sesion')}>
