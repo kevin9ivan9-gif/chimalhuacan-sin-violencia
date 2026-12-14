@@ -150,6 +150,14 @@ export default function CuentaHTML({ cambiarPassword, cargarEstadoPalabra, cambi
       <h1>Cambiar contraseña</h1>
       <p className="lead">Por tu seguridad, primero escribe tu contraseña actual. Aquí también puedes crear o cambiar tu palabra secreta de recuperación.</p>
 
+      {/* El nombre de usuario se muestra solo como texto: no hay ninguna forma de cambiarlo
+          (ni aquí ni en la API). Los casos se guardan con este nombre. */}
+      <section className="usuario-fijo" aria-labelledby="t-usuario">
+        <h2 id="t-usuario">Tu nombre de usuario</h2>
+        <p className="usuario-valor">{marco.usuario || '…'}</p>
+        <p className="usuario-nota">El nombre de usuario no se puede cambiar. Aquí solo puedes cambiar tu contraseña y tu palabra secreta.</p>
+      </section>
+
       <div className="formularios">
       <form className="card cuenta" onSubmit={enviar} aria-labelledby="t-password">
         <h2 id="t-password">Contraseña</h2>
@@ -212,6 +220,10 @@ export default function CuentaHTML({ cambiarPassword, cargarEstadoPalabra, cambi
 }
 
 const CSS = `
+.usuario-fijo{display:grid;gap:2px;max-width:940px;margin:8px 0 18px;padding:14px 18px;border:1px solid var(--linea);border-left:3px solid var(--principal);border-radius:0 12px 12px 0;background:var(--papel-2)}
+.usuario-fijo h2{margin:0;font:600 .8rem var(--letra-texto);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-suave)}
+.usuario-valor{margin:0;font:600 1.25rem var(--letra-texto);color:var(--titulo);overflow-wrap:anywhere}
+.usuario-nota{margin:0;font-size:.88rem;color:var(--tinta-suave)}
 .formularios{display:grid;gap:20px;margin:12px 0 var(--space-7);align-items:start}
 @media (min-width:900px){.formularios{grid-template-columns:repeat(2,minmax(0,460px))}}
 .cuenta{max-width:480px;border-radius:24px;box-shadow:var(--sombra-tarjeta)}
