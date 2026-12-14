@@ -244,12 +244,32 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   ficticias borradas. Se cerraron 28 procesos de Edge sin ventana que habían dejado capturas
   anteriores; el script ahora los cierra todos.
 
+## Subida a main y despliegue (13/12/2026)
+
+- Se mezcló la rama funciones-personal a main (avance rápido, sin conflictos) y se subió a GitHub;
+  Render y Netlify despliegan solos desde main.
+- Antes de subir: sin cambios sin commit; ningún .env, respaldo ni archivo de entregables/ en el
+  diff; 145 de 145 pruebas de la API (61 funciones del personal, 29 código de recuperación, 36
+  palabra secreta, 19 tablero de Indicadores) y TypeScript sin errores. pruebas_reportes.py se
+  actualizó (manda la palabra secreta) pero no se corrió porque inicia sesión con admin.
+- Base de datos: preparar_bd.py ejecuta base_de_datos.sql, que solo agrega (CREATE TABLE IF NOT
+  EXISTS para notas_casos y codigos_recuperacion; ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS
+  para palabra_hash, recuperar_fallidos y recuperar_bloqueo). No hay DROP, DELETE ni TRUNCATE. Se
+  corrió dos veces seguidas en XAMPP sin cambiar ningún conteo.
+
 ## Pendiente
 
-1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
-   EXPO_PUBLIC_API_URL.
-2. Cambiar la contraseña de admin y limpiar casos de prueba (con respaldo) antes de presentar.
-   En la nube, decidir si se borra el usuario prueba_despliegue.
-3. Contraseña de root en XAMPP (no urgente mientras sea local).
-4. Borrar `chimalhuacan.db` solo después del despliegue.
-5. Probar en un celular real con Expo Go.
+1. Cambiar la contraseña de admin en la nube (desde /cuenta) y crearle su palabra secreta.
+2. Capturas del Panel de personal con admin (Prácticas 12 y 13) y después borrar prueba_capturas en
+   TiDB. Ojo: antes de borrar una cuenta o un caso hay que borrar sus renglones de notas_casos y de
+   codigos_recuperacion, si tiene.
+3. Limpiar los casos de prueba de XAMPP (folios 9 a 16) con limpiar_casos.py.
+4. Invitar a la maestra y al equipo como colaboradores en GitHub.
+5. Decidir qué hacer con las ramas locales sin mezclar: netlify, depuracion-rutas y control-rutas.
+6. Reportes: nombre del docente, conclusiones, y actualizar lo que cambió en esta subida (el
+   personal entra al Panel, Indicadores como tablero, recuperación de contraseña).
+7. Completar las matrices de validación.
+8. Contraseña de root en XAMPP.
+9. Límite de intentos al iniciar sesión (recomendado), botón de salida rápida y aviso cuando Render
+   está despertando.
+10. Borrar backend/chimalhuacan.db (SQLite viejo) y probar en un celular real con Expo Go.
