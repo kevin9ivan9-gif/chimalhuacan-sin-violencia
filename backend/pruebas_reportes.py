@@ -99,7 +99,9 @@ def main():
 
     # 7. Usuario común (no personal)
     clave = secrets.token_urlsafe(12)
-    pedir("/api/registro", {"usuario": "prueba_reportes_comun", "password": clave, "confirmar": clave})
+    # Desde que existe la palabra secreta de recuperación, el registro también la pide.
+    pedir("/api/registro", {"usuario": "prueba_reportes_comun", "password": clave, "confirmar": clave,
+                            "palabra": "palabra de prueba " + secrets.token_hex(4)})
     codigo_login, r = pedir("/api/iniciar-sesion", {"usuario": "prueba_reportes_comun", "password": clave})
     if not r.get("ok"):
         anotar("Usuario común", "403", "no se pudo crear el usuario de prueba (ya existía con otra contraseña)", False)
