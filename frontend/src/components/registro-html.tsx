@@ -138,11 +138,6 @@ export default function RegistroHTML({ llamar, registrarse }: Props) {
         <div className="campo campo-palabra">
           <label htmlFor="palabra">
             Palabra secreta de recuperación
-            <span className="ayuda">
-              Te sirve para recuperar tu cuenta si olvidas la contraseña. Elige algo que solo tú sepas;
-              no uses tu fecha de nacimiento ni tu nombre. Mínimo 6 caracteres, distinta de tu usuario y
-              de tu contraseña. No importan las mayúsculas.
-            </span>
           </label>
           <input
             type={verPassword ? 'text' : 'password'}
