@@ -270,6 +270,13 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   nuevo mandado a mano en todas las rutas que cambian algo de una cuenta). Cuentas ficticias borradas.
 - Límite: alguien con acceso directo a la base (phpMyAdmin o TiDB) sí podría editar el nombre; no
   conviene, porque los casos guardan el nombre de usuario sin llave foránea y quedarían sueltos.
+- Después, a pedido de Kevin: se quitó el texto de ayuda debajo de la palabra secreta en Registro y el
+  párrafo bajo el título de Recuperar (el texto bajo el título de las pantallas de acceso es opcional).
+- Subida a main (13/12/2026): Kevin lo probó en localhost. Antes de subir: sin cambios sin commit,
+  sin .env, respaldos ni entregables en el diff, sin cambios en la base de datos, 165 de 165 pruebas
+  (20 usuario fijo, 61 funciones del personal, 29 código, 36 palabra secreta, 19 Indicadores) y
+  TypeScript sin errores. Solo se mezcló usuario-fijo; las ramas viejas (control-rutas,
+  depuracion-rutas, netlify, master, respaldo-antes-de-reescribir) siguen sin mezclar a propósito.
 
 ## Pendiente
 
