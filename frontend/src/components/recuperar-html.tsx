@@ -70,7 +70,6 @@ export default function RecuperarHTML({ llamar, recuperar }: Props) {
   return (
     <MarcoAcceso
       titulo="Recupera tu cuenta."
-      texto="Como las cuentas no usan correo, recupera tu contraseña con tu palabra secreta. Si no tienes una o la olvidaste, el personal del sistema te puede dar un código."
       llamar={llamar}
     >
       <style>{alcance('.acceso', CSS)}</style>

@@ -10,7 +10,7 @@ import { Puerta } from './ilustraciones';
 
 type Props = {
   titulo: string;
-  texto: string;
+  texto?: string; // párrafo bajo el título; si no se da, no se muestra
   extra?: ReactNode;
   llamar: (numero: string) => Promise<void>;
   children: ReactNode;
@@ -39,7 +39,7 @@ export default function MarcoAcceso({ titulo, texto, extra, llamar, children }: 
         <section className="acceso-info">
           <p className="etiqueta-seccion">Chimalhuacán · proyecto escolar</p>
           <h1>{titulo}</h1>
-          <p className="lead">{texto}</p>
+          {texto && <p className="lead">{texto}</p>}
           {extra}
           <ul className="garantias">
             {GARANTIAS.map((g) => <li key={g}>{g}</li>)}
