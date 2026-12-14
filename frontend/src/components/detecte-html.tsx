@@ -1,12 +1,14 @@
 'use dom';
 
-import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'expo-router';
 
 import type { DatosDeteccion, OpcionesDetecte, Resultado } from '@/lib/api';
 import MarcoProceso, { type PropsMarco } from './marco-proceso';
 import { alcance } from './alcance';
+import { CONDUCTAS } from './conductas';
 import { Libreta } from './ilustraciones';
+import Termometro from './termometro';
 
 type Props = PropsMarco & {
   cargarOpciones: () => Promise<Resultado & Partial<OpcionesDetecte>>;
@@ -14,15 +16,6 @@ type Props = PropsMarco & {
   dom?: import('expo/dom').DOMProps;
 };
 
-const TEXTOS: Record<number, string> = {
-  0: 'Marca lo que has vivido o visto para ver el nivel.',
-  1: 'Riesgo bajo: ten cuidado, la violencia puede aumentar.',
-  2: 'Riesgo medio: reacciona y busca el apoyo de alguien de confianza.',
-  3: 'Riesgo alto: necesitas ayuda profesional.',
-  4: 'ALERTA: tu seguridad puede estar en peligro. Llama al 911 ahora.',
-};
-
-const colorDeNivel = (nivel: number) => ({ '--c': `var(--n${nivel})` }) as CSSProperties;
 
 type Colonia = OpcionesDetecte['colonias'][number];
 
@@ -45,6 +38,8 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
   const [respuestas, setRespuestas] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState('');
   const [enviando, setEnviando] = useState(false);
+  // Conducta cuya explicación se muestra (al pasar el mouse, tocarla o enfocarla con el teclado).
+  const [explicando, setExplicando] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     setErrorCarga('');
@@ -117,18 +112,15 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
 
       {opciones && (
         <div className="layout">
-          <aside className="gauge" aria-live="polite">
-            <h2>Violentómetro</h2>
-            <ol className="niveles">
-              {[...opciones.violentometro].reverse().map((g) => (
-                <li key={g.nivel} className={g.nivel === nivelActual ? 'on' : undefined} style={colorDeNivel(g.nivel)}>
-                  {g.clave.charAt(0).toUpperCase() + g.clave.slice(1)}
-                </li>
-              ))}
-            </ol>
-            <p className="gtxt">{TEXTOS[nivelActual]}</p>
-            <p className="gnota">Es una guía visual. La evaluación completa se hace en el siguiente paso.</p>
-          </aside>
+          <div className="lado">
+            <Termometro
+              grupos={opciones.violentometro}
+              marcadas={marcadas}
+              nivel={nivelActual}
+              explicando={explicando}
+              explicar={setExplicando}
+            />
+          </div>
 
           <form className="formulario" onSubmit={enviar}>
             <section className="card">
@@ -196,16 +188,27 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
               <h2>2. Violentómetro</h2>
               <p className="hint">Marca lo que ha ocurrido. Si algo te hace sentir mal, aunque no esté en la lista, también cuenta.</p>
               {opciones.violentometro.map((g) => (
-                <fieldset className="grupo-nivel" key={g.nivel} style={colorDeNivel(g.nivel)}>
+                <fieldset className={`grupo-nivel t${g.nivel}`} key={g.nivel}>
                   <legend>{g.titulo}<small>{g.texto}</small></legend>
                   {g.preguntas.map(([codigo, texto]) => (
-                    <label className="chk" key={codigo}>
+                    <label
+                      className="chk"
+                      key={codigo}
+                      onPointerEnter={() => setExplicando(codigo)}
+                      onFocus={() => setExplicando(codigo)}
+                    >
                       <input
                         type="checkbox"
                         checked={marcadas.includes(codigo)}
                         onChange={(e) => alternarMarca(codigo, e.target.checked)}
                       />
-                      <span>{texto}</span>
+                      <span>
+                        {texto}
+                        {/* En celular la explicación aparece aquí, debajo de la conducta que se tocó */}
+                        {explicando === codigo && CONDUCTAS[codigo] && (
+                          <small className="explica">{CONDUCTAS[codigo].explicacion}</small>
+                        )}
+                      </span>
                     </label>
                   ))}
                 </fieldset>
@@ -256,17 +259,11 @@ export default function DetecteHTML({ cargarOpciones, guardar, ...marco }: Props
 const CSS = `
 .priv{font-size:.9rem;color:var(--muted);max-width:66ch;margin:0 0 var(--space-5)}
 .layout{display:grid;gap:var(--space-5);padding-bottom:var(--space-7)}
-.gauge{order:0;position:sticky;top:var(--alto-barra);z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-2)}
-.gauge::before{content:"";display:block;height:4px;margin:-14px -16px 12px;border-radius:var(--radius) var(--radius) 0 0;background:var(--grad)}
-@media (min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 280px;align-items:start}.gauge{order:2;top:calc(var(--alto-barra) + 16px)}}
-.gauge h2{font-size:1.05rem;margin:0 0 12px}
-.niveles{list-style:none;margin:0;padding:0;display:flex;flex-direction:row-reverse;gap:6px}
-@media (min-width:900px){.niveles{flex-direction:column;gap:8px}}
-.niveles li{flex:1;border-left:6px solid var(--c);background:var(--surface-2);border-radius:10px;padding:8px 12px;font-size:.85rem;font-weight:600;color:var(--muted);transition:background-color .25s ease,color .25s ease}
-.niveles li.on{background:var(--c);color:var(--surface)}
-.gtxt{font-size:.92rem;margin:10px 0 0;font-weight:600}
-.gnota{display:none;font-size:.82rem;color:var(--muted);margin:8px 0 0}
-@media (min-width:900px){.gnota{display:block}}
+/* Mismos colores del termómetro (ver termometro.tsx) para la línea de cada grupo del formulario */
+.t1{--c:#3fa58f}.t2{--c:#ead061}.t3{--c:#e3843a}.t4{--c:#cf3f5c}
+/* El termómetro queda a la vista al bajar: arriba en celular, a la derecha en compu */
+.lado{order:0;position:sticky;top:var(--alto-barra);z-index:5}
+@media (min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.lado{order:2;top:calc(var(--alto-barra) + 16px);max-height:calc(100vh - var(--alto-barra) - 32px);overflow-y:auto;scrollbar-width:thin}}
 
 .formulario{display:grid;gap:var(--space-5);min-width:0}
 .card .hint{color:var(--muted);font-size:.92rem;margin:0 0 18px}
@@ -283,6 +280,8 @@ fieldset.grupo-nivel legend small{display:block;font-weight:400;color:var(--mute
 .chk:hover{background:var(--surface-2)}
 .chk:has(input:checked){background:var(--blue-soft);border-color:var(--blue)}
 .chk input{width:20px;height:20px;margin:2px 0 0;flex:none}
+.explica{display:block;margin-top:4px;font-size:.85rem;color:var(--tinta-suave)}
+@media (min-width:900px){.explica{display:none}}
 
 .preg{padding:16px 0;border-top:1px solid var(--line)}
 .preg:first-of-type{border-top:0;padding-top:0}
