@@ -257,6 +257,20 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   para palabra_hash, recuperar_fallidos y recuperar_bloqueo). No hay DROP, DELETE ni TRUNCATE. Se
   corrió dos veces seguidas en XAMPP sin cambiar ningún conteo.
 
+## Nombre de usuario fijo (13/12/2026, rama usuario-fijo, sin mezclar con main)
+
+- Revisión: el nombre de usuario ya no se podía cambiar en ningún lado. Ningún UPDATE del backend
+  toca la columna usuario (solo password_hash, palabra_hash, rol y los contadores de recuperación),
+  no hay rutas PUT/PATCH para editar cuentas, y las únicas pantallas con campo de usuario son
+  Registro (crear), Iniciar sesión y Recuperar (solo identifican la cuenta).
+- Cambiar contraseña muestra «Tu nombre de usuario» como texto, con la nota «El nombre de usuario no
+  se puede cambiar».
+- Registro avisa: «Elige bien tu nombre de usuario; después no se podrá cambiar».
+- backend/pruebas_usuario_fijo.py: 20 de 20 (revisión del código y, contra la API local, un nombre
+  nuevo mandado a mano en todas las rutas que cambian algo de una cuenta). Cuentas ficticias borradas.
+- Límite: alguien con acceso directo a la base (phpMyAdmin o TiDB) sí podría editar el nombre; no
+  conviene, porque los casos guardan el nombre de usuario sin llave foránea y quedarían sueltos.
+
 ## Pendiente
 
 1. Cambiar la contraseña de admin en la nube (desde /cuenta) y crearle su palabra secreta.
