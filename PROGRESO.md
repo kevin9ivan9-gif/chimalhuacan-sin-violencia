@@ -228,6 +228,22 @@ en mayúsculas, verde agua (#86BDB4) para acciones y coral (#E59C7E) para alerta
   periodos sin ninguna cifra de 1 a 4 visible ni una sola oculta). Con 46 casos ficticios, ya
   borrados. Capturas en entregables/capturas_indicadores/.
 
+## Violentómetro como termómetro en Detecte (13/12/2026, rama funciones-personal)
+
+- Solo visual: no cambian las conductas v01–v19, sus niveles ni las reglas de Evalúe (Flask calcula).
+- termometro.tsx: tubo vertical con bulbo abajo y cuatro tramos (Bajo, Medio, Alto, Alerta). Escala
+  propia #3fa58f, #ead061, #e3843a, #cf3f5c, revisada con el validador (vecinos distinguibles
+  también con daltonismo; cada tramo lleva su nombre y posición). Se llena de abajo hacia arriba
+  hasta el nivel más alto marcado; el bulbo toma su color; texto por nivel sin asustar (911 solo en
+  Alerta). Conductas al lado de cada tramo con su explicación al pasar el mouse, tocar o enfocar.
+- conductas.ts: nombre corto y explicación de v01 a v19 (mismos textos que Evalúe; v19 nuevo).
+- Celular: barra horizontal compacta fija arriba (159 px) y la explicación aparece bajo la conducta
+  tocada en el formulario. «Reducir movimiento» quita la animación. Teclado y lector de pantalla.
+- No se agregaron conductas de violencia digital: Kevin pidió preguntar antes.
+- Capturas en entregables/capturas_termometro/ (vacío, Medio y Alerta en 1280 y 375 px). Cuentas
+  ficticias borradas. Se cerraron 28 procesos de Edge sin ventana que habían dejado capturas
+  anteriores; el script ahora los cierra todos.
+
 ## Pendiente
 
 1. Front-end en Netlify; después poner su dirección en CORS_ORIGENES (Render) y
